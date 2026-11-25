@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useDeferredValue, useMemo, useState, type CSSProperties } from 'react'
 import { Equal, Home, KeyRound } from 'lucide-react'
 import { calculateSensitivity, type CalculatorInputs, type SensitivityCell } from '../lib/calculator'
 import { formatPercent, money } from '../lib/format'
@@ -15,9 +15,11 @@ export default function FlipMap({ inputs, breakEven }: {
   inputs: CalculatorInputs
   breakEven: number | null
 }) {
-  const stockRates = useMemo(() => [-2, -1, 0, 1, 2].map((k) => round(inputs.stockReturnRate + k * 0.02)), [inputs.stockReturnRate])
-  const homeRates = useMemo(() => [2, 1, 0, -1, -2].map((k) => round(inputs.homeAppreciationRate + k * 0.01)), [inputs.homeAppreciationRate])
-  const grid = useMemo(() => calculateSensitivity(inputs, stockRates, homeRates), [inputs, stockRates, homeRates])
+  // The 5x5 sensitivity grid runs 25 full projections; compute it from a deferred copy.
+  const deferred = useDeferredValue(inputs)
+  const stockRates = useMemo(() => [-2, -1, 0, 1, 2].map((k) => round(deferred.stockReturnRate + k * 0.02)), [deferred.stockReturnRate])
+  const homeRates = useMemo(() => [2, 1, 0, -1, -2].map((k) => round(deferred.homeAppreciationRate + k * 0.01)), [deferred.homeAppreciationRate])
+  const grid = useMemo(() => calculateSensitivity(deferred, stockRates, homeRates), [deferred, stockRates, homeRates])
   const maxAbs = Math.max(1, ...grid.cells.flat().map((cell) => Math.abs(cell.advantage)))
   const [selection, setSelection] = useState({ row: 2, column: 2 })
   const active = grid.cells[selection.row][selection.column]
