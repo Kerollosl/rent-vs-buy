@@ -7,8 +7,8 @@
 const CACHE_KEY = 'dayroute.geocache.v1';
 const MIN_GAP_MS = 1100;
 const REQUEST_TIMEOUT_MS = 8000;
-const PHOTON = globalThis.DAYROUTE_PROVIDERS?.photon || 'https://photon.komoot.io/api/';
-const NOMINATIM = globalThis.DAYROUTE_PROVIDERS?.nominatim || 'https://nominatim.openstreetmap.org/search';
+const PHOTON = 'https://photon.komoot.io/api/';
+const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
 
 const norm = (q) => String(q || '').trim().toLowerCase().replace(/\s+/g, ' ');
 const validPoint = (p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lng)
@@ -161,17 +161,16 @@ export async function search(query, { near = null, limit = 6, signal } = {}) {
  * service failures must be retryable when connectivity returns.
  * @returns {Promise<{lat:number,lng:number,label:string}|null>}
  */
-export async function resolve(address, {near=null}={}) {
+export async function resolve(address) {
   const q = norm(address);
   if (!q) return null;
-  const key = validPoint(near) ? `${q}@${near.lat.toFixed(3)},${near.lng.toFixed(3)}` : q;
-  if (cache.has(key)) return cache.get(key);
+  if (cache.has(q)) return cache.get(q);
 
   // Same provider routing as `search`: Photon ranks named features above street
   // addresses, so resolving "1500 wilson blvd arlington va" through it returned
   // a different street entirely. A house-number query goes to Nominatim first.
   const askPhoton = async () =>
-    fromPhoton(await queued(() => getJSON(`${PHOTON}?q=${encodeURIComponent(q)}&limit=1${validPoint(near)?`&lat=${near.lat}&lon=${near.lng}`:""}`)))[0] || null;
+    fromPhoton(await queued(() => getJSON(`${PHOTON}?q=${encodeURIComponent(q)}&limit=1`)))[0] || null;
   const askNominatim = async () =>
     fromNominatim(await queued(() => getJSON(`${NOMINATIM}?format=jsonv2&addressdetails=1&limit=1&q=${encodeURIComponent(q)}`)))[0] || null;
 
@@ -185,7 +184,7 @@ export async function resolve(address, {near=null}={}) {
 
   const value = hit ? { lat: hit.lat, lng: hit.lng, label: hit.label || hit.name } : null;
   if (value) {
-    cache.set(key, value);
+    cache.set(q, value);
     persist();
   }
   return value;
@@ -225,4 +224,3 @@ export async function resolveAll(addresses, onEach) {
   }
   return out;
 }
-

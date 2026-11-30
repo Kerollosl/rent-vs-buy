@@ -159,3 +159,4 @@ export default function WealthPath({ result, selectedYear, onYear }: {
     </section>
   )
 }
+

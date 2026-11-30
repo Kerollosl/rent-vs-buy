@@ -57,3 +57,4 @@ export default function Segmented<T extends string>({
     </div>
   )
 }
+

@@ -618,7 +618,7 @@ async function recompute({ fit = false, unfitIds = null, retry = false } = {}) {
   if (conflictIds.size) status(`${conflictIds.size} appointments overlap`, 'error');
   else if (!p.feasible) {
     const lateStop = p.lateId ? store.byId(p.lateId) : null;
-    status(lateStop ? `Can't reach "${lateStop.name || lateStop.address}" in time. Try Optimize, or move it later.` : 'A stop cannot be reached on time. Try Optimize, or move one later.', 'error');
+    status(lateStop ? `Can't reach "${lateStop.name || lateStop.address}" in time` : 'A stop cannot be reached on time', 'error');
   }
   else if (p.estimated) status('Estimated drive times — verify in Maps', 'error');
   else if (dayStops.length > routable.length) status('Add missing locations to finish the route', 'error');
@@ -876,7 +876,7 @@ els.originForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   clearFieldState(els.originNote, els.originAddr);
   fieldMessage(els.originNote, 'Finding that address…');
-  const hit = await geo.resolve(typed, {near:map.center?.() || store.origin});
+  const hit = await geo.resolve(typed);
   if (!hit) {
     fieldMessage(els.originNote, 'Could not find that address. Try picking one of the suggestions, or add the city and state.', 'bad', els.originAddr);
     els.originAddr.focus();
@@ -1043,7 +1043,7 @@ for (const input of [els.stopName, els.stopAddr, els.stopStart, els.stopDwell]) 
 }
 
 async function locateStop(id, address) {
-  const hit = await geo.resolve(address, {near:map.center?.() || store.origin});
+  const hit = await geo.resolve(address);
   const current = store.byId(id);
   if (!current || current.address !== address) return;
   store.update(id, hit
@@ -1255,17 +1255,3 @@ scheduleDateRollover();
 // Offer the current location as the starting point, once, without blocking
 // startup. Refusal is fine: the app then behaves exactly as it did before.
 seedOriginFromGeolocation();
-
-
-// Portable backup is explicit; importing checkpoints the current day for Undo.
-document.getElementById('btnExportDay').addEventListener('click',()=>{
- const url=URL.createObjectURL(new Blob([store.exportJSON()],{type:'application/json'}));
- const a=document.createElement('a');a.href=url;a.download=`dayroute-${store.state.day}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-});
-document.getElementById('btnImportDay').addEventListener('click',()=>document.getElementById('importDay').click());
-document.getElementById('importDay').addEventListener('change',async e=>{
- const file=e.target.files[0];if(!file)return;
- try{store.importJSON(await file.text());toast('Day imported. Undo restores your previous day.');}catch(error){toast(error.message,'warn');}
- e.target.value='';
-});
-if(store.loadError)toast(store.loadError,'warn');

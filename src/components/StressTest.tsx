@@ -69,3 +69,4 @@ export default function StressTest({ inputs, result, variants }: { inputs: Calcu
     </section>
   )
 }
+

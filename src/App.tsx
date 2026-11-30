@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   BookmarkPlus, Calendar, ChartLine, Coins, Download, FileSpreadsheet,
   Gauge, Home, Info, KeyRound, Landmark, Moon, PiggyBank, Percent, Receipt, Share2,
@@ -154,12 +154,10 @@ export default function App() {
   const sheetRef = useRef<HTMLDialogElement>(null)
   const editButtonRef = useRef<HTMLButtonElement>(null)
 
-  // Heavy projections run on a deferred copy so slider drags stay responsive.
-  const deferredInputs = useDeferredValue(inputs)
-  const result = useMemo(() => calculateScenario(deferredInputs), [deferredInputs])
+  const result = useMemo(() => calculateScenario(inputs), [inputs])
   const final = result.years.at(-1)!
-  const variants = useMemo(() => stressScenarios(deferredInputs), [deferredInputs])
-  const breakEven = useMemo(() => findBreakEvenStockReturn(deferredInputs, { minRate: 0, maxRate: 0.2, dollarTolerance: 50 }), [deferredInputs])
+  const variants = useMemo(() => stressScenarios(inputs), [inputs])
+  const breakEven = useMemo(() => findBreakEvenStockReturn(inputs, { minRate: 0, maxRate: 0.2, dollarTolerance: 50 }), [inputs])
   const winner = result.summary.winner
   const winnerLabel = winner === 'buy' ? 'Buying' : winner === 'rent' ? 'Renting' : 'Both strategies'
   const active = useScrollSpy(SECTIONS.map((section) => section.id))
@@ -396,7 +394,7 @@ export default function App() {
               <FlipMap inputs={inputs} breakEven={breakEven} />
             </details>
             <details className="explore-item"><summary>Does the result hold up under different assumptions?</summary>
-              <StressTest inputs={deferredInputs} result={result} variants={variants} />
+              <StressTest inputs={inputs} result={result} variants={variants} />
             </details>
             <details className="explore-item"><summary>See all the numbers by year</summary>
               <section className="sheet table-sheet" id="table" aria-labelledby="table-title">

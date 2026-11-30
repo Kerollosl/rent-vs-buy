@@ -51,9 +51,7 @@ export function useScrollSpy(ids: string[]): string {
   useEffect(() => {
     const elements = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => Boolean(el))
     if (!elements.length) return
-    let frame = 0
-    const measure = () => {
-      frame = 0
+    const onScroll = () => {
       const line = window.innerHeight * 0.28
       let current = elements[0].id
       for (const el of elements) {
@@ -61,20 +59,16 @@ export function useScrollSpy(ids: string[]): string {
       }
       setActive(current)
     }
-    // Coalesce scroll/resize bursts into one layout read per animation frame.
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(measure)
-    }
-    measure()
+    onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll)
     return () => {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
-      if (frame) cancelAnimationFrame(frame)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
 
   return active
 }
+

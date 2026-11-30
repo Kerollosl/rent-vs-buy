@@ -44,3 +44,4 @@ export default function InfoTip({ text, label }: { text: string; label: string }
     </span>
   )
 }
+
