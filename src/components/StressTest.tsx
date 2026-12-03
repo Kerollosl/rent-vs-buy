@@ -21,7 +21,7 @@ export default function StressTest({ inputs, result, variants }: { inputs: Calcu
       <header className="sheet-head">
         <div>
           <h2 id="stress-title">Stress test</h2>
-          <p>{baseWinner === 'tie' ? 'See how changing one assumption affects the result.' : `${baseWinner === 'buy' ? 'Buying' : 'Renting'} still leads in ${sameWinner} of ${variants.length - 1} alternate scenarios.`}</p>
+          <p>{baseWinner === 'tie' ? 'How changing one assumption at a time moves the result.' : `${baseWinner === 'buy' ? 'Buying' : 'Renting'} still leads in ${sameWinner} of ${variants.length - 1} alternate scenarios. Each changes one assumption.`}</p>
         </div>
         <button type="button" role="switch" aria-checked={real} className={`switch ${real ? 'on' : ''}`} onClick={() => setReal((value) => !value)}>
           <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>

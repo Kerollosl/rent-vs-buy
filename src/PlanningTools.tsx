@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, Home, KeyRound, TriangleAlert, Wallet } from 'lucide-react'
+import { ChevronDown, Home, KeyRound, TriangleAlert } from 'lucide-react'
+import NumberInput from './components/NumberInput'
 import type { CalculationResult } from './lib/calculator'
 import { planBudget, type HouseholdBudget } from './lib/planning'
 import { money } from './lib/format'
@@ -21,35 +22,34 @@ export default function Affordability({ result }: { result: CalculationResult })
   return (
     <details className="sheet afford-sheet" id="afford">
       <summary className="afford-summary">
-        <span className="afford-icon" aria-hidden="true"><Wallet size={20} /></span>
         <span className="afford-title">
-          <h2 id="budget-title">Can you afford it?</h2>
-          <span>Compare monthly payments and the cash you’d need to buy. Your budget stays in this tab.</span>
+          <h2 id="budget-title">Monthly budget check</h2>
+          <span>Monthly payments and the cash you’d need to buy, against your own budget. Your budget stays in this tab.</span>
         </span>
         <ChevronDown className="chevron" size={20} aria-hidden="true" />
       </summary>
       <div className="afford-body">
         <div className="budget-fields">
           {budgetFields.map((field) => (
-            <label className="budget-field" key={field.key}>
-              <span>{field.label}</span>
+            <div className="budget-field" key={field.key}>
+              <label htmlFor={`budget-${field.key}`}>{field.label}</label>
               <div>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min="0"
+                <NumberInput
+                  id={`budget-${field.key}`}
+                  value={budget[field.key]}
+                  min={0}
                   max={field.max}
                   step={field.key === 'reserveMonths' ? 1 : 100}
-                  value={budget[field.key] || ''}
+                  blankZero={field.key !== 'reserveMonths'}
                   placeholder="0"
-                  onChange={(event) => {
+                  onValue={(value) => {
                     setEntered(true)
-                    setBudget((current) => ({ ...current, [field.key]: Math.min(field.max, Math.max(0, Number(event.target.value) || 0)) }))
+                    setBudget((current) => ({ ...current, [field.key]: value }))
                   }}
                 />
                 <small>{field.unit}</small>
               </div>
-            </label>
+            </div>
           ))}
         </div>
         <div className="budget-results">
@@ -62,7 +62,7 @@ export default function Affordability({ result }: { result: CalculationResult })
           {entered ? (
             <>
               <div className="headroom">
-                <span className="eyebrow">Monthly room after expenses and planned investing</span>
+                <h3>Monthly room after expenses and planned investing</h3>
                 <div>
                   {([['Buying', plan.ownerHeadroom, Home], ['Renting', plan.renterHeadroom, KeyRound]] as const).map(([label, value, Icon]) => (
                     <p key={label} className={value < 0 ? 'short' : ''}>

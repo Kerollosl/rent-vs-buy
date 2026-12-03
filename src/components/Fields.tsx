@@ -1,8 +1,9 @@
-import { useId, useState, type CSSProperties } from 'react'
+import { useId, type CSSProperties } from 'react'
 import { SlidersHorizontal, ChevronDown, Home, KeyRound, RotateCcw } from 'lucide-react'
 import type { CalculatorInputs } from '../lib/calculator'
 import { ADVANCED_FIELDS, BUY_FIELDS, PRESETS, RENT_FIELDS, type FieldSpec } from '../lib/fieldSpecs'
 import InfoTip from './InfoTip'
+import NumberInput from './NumberInput'
 
 export type FolioTab = 'basics' | 'buy' | 'rent'
 export type DownPaymentMode = 'dollars' | 'percent'
@@ -11,7 +12,7 @@ type Change = (key: keyof CalculatorInputs, value: number | undefined) => void
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
 
-/** Slider + number input pair. The text box keeps a draft so typing "250000" is never clamped mid-keystroke. */
+/** Slider + number input pair. The text box shows grouped digits and commits typed values on blur or Enter. */
 function ValueRow({
   label, labelId, value, min, max, step, prefix, suffix, onValue,
 }: {
@@ -25,14 +26,7 @@ function ValueRow({
   suffix?: string
   onValue: (value: number) => void
 }) {
-  const [draft, setDraft] = useState<string | null>(null)
   const pct = max > min ? clamp(((value - min) / (max - min)) * 100, 0, 100) : 0
-
-  const commit = (text: string) => {
-    const parsed = Number(text)
-    if (text.trim() !== '' && Number.isFinite(parsed)) onValue(clamp(parsed, min, max))
-    setDraft(null)
-  }
 
   return (
     <div className="field-value-row">
@@ -49,22 +43,7 @@ function ValueRow({
       />
       <div className="number-wrap">
         {prefix && <span aria-hidden="true">{prefix}</span>}
-        <input
-          type="number"
-          inputMode="decimal"
-          aria-labelledby={labelId}
-          min={min}
-          max={max}
-          step={step}
-          value={draft ?? String(value)}
-          onChange={(event) => {
-            setDraft(event.target.value)
-            const parsed = Number(event.target.value)
-            if (event.target.value.trim() !== '' && Number.isFinite(parsed) && parsed >= min && parsed <= max) onValue(parsed)
-          }}
-          onBlur={(event) => commit(event.target.value)}
-          onKeyDown={(event) => { if (event.key === 'Enter') commit((event.target as HTMLInputElement).value) }}
-        />
+        <NumberInput aria-labelledby={labelId} value={value} min={min} max={max} step={step} onValue={onValue} />
         {suffix && <span aria-hidden="true">{suffix}</span>}
       </div>
     </div>
@@ -74,10 +53,12 @@ function ValueRow({
 const fieldValue = (value: number, format: FieldSpec['format']) => (format === 'percent' ? Number((value * 100).toFixed(2)) : value)
 const storedValue = (value: number, format: FieldSpec['format']) => (format === 'percent' ? value / 100 : value)
 
+const sideOf = (key: keyof CalculatorInputs) => (RENT_FIELDS.some((spec) => spec.key === key) ? 'rent' : BUY_FIELDS.some((spec) => spec.key === key) ? 'buy' : undefined)
+
 function NumericField({ spec, inputs, onChange }: { spec: FieldSpec; inputs: CalculatorInputs; onChange: Change }) {
   const labelId = useId()
   return (
-    <div className="field">
+    <div className="field" data-side={sideOf(spec.key)}>
       <div className="field-label">
         <span id={labelId}>{spec.label}</span>
         <InfoTip text={spec.help} label={spec.label} />
@@ -115,7 +96,7 @@ function ModeField({
 }) {
   const labelId = useId()
   return (
-    <div className="field">
+    <div className="field" data-side="buy">
       <div className="field-label">
         <span id={labelId}>{label}</span>
         <InfoTip text={help} label={label} />

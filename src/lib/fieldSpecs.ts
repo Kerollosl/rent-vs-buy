@@ -35,10 +35,10 @@ export const RENT_FIELDS: FieldSpec[] = [
   { key: 'initialMonthlyRent', label: 'Monthly rent', min: 500, max: 15000, step: 50, format: 'currency', help: 'Starting monthly rent before annual rent growth.' },
   { key: 'rentInflationRate', label: 'Rent growth', min: -0.02, max: 0.12, step: 0.001, format: 'percent', help: 'Expected annual increase in rent.' },
   { key: 'rentersInsuranceAnnual', label: 'Renters insurance', min: 0, max: 3000, step: 25, format: 'currency', help: 'Annual renters insurance in year one.' },
-  { key: 'renterInitialInvestment', label: 'Initial investment', min: 0, max: 1500000, step: 5000, format: 'currency', help: 'Starting renter portfolio. By default it equals the down payment plus buyer closing costs.' },
-  { key: 'stockReturnRate', label: 'Market return', min: -0.05, max: 0.18, step: 0.001, format: 'percent', help: 'Expected annual return before management and tax drag.' },
-  { key: 'investmentManagementDrag', label: 'Management drag', min: 0, max: 0.03, step: 0.0005, format: 'percent', help: 'Annual fees or return drag subtracted from market return.' },
-  { key: 'additionalMonthlyInvestment', label: 'Monthly investment', min: 0, max: 10000, step: 100, format: 'currency', help: 'A contribution made to both strategies before cash-flow equalization.' },
+  { key: 'renterInitialInvestment', label: 'Renter’s starting investment', min: 0, max: 1500000, step: 5000, format: 'currency', help: 'Starting renter portfolio. By default it equals the down payment plus buyer closing costs.' },
+  { key: 'stockReturnRate', label: 'Stock return', min: -0.05, max: 0.18, step: 0.001, format: 'percent', help: 'Expected annual return before management and tax drag.' },
+  { key: 'investmentManagementDrag', label: 'Investment fees', min: 0, max: 0.03, step: 0.0005, format: 'percent', help: 'Annual fees or return drag subtracted from market return.' },
+  { key: 'additionalMonthlyInvestment', label: 'Monthly investment', min: 0, max: 10000, step: 100, format: 'currency', help: 'Invested every month under both strategies, before the cheaper option invests its savings.' },
   { key: 'additionalAnnualInvestment', label: 'Annual investment', min: 0, max: 120000, step: 1000, format: 'currency', help: 'An additional year-end contribution made to both strategies.' },
 ]
 

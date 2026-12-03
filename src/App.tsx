@@ -1,9 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
-  BookmarkPlus, Calendar, ChartLine, Coins, Download, FileSpreadsheet,
-  Gauge, Home, Info, KeyRound, Landmark, Moon, PiggyBank, Percent, Receipt, Share2,
-  SlidersHorizontal, Sun, Trash2, TrendingUp, Trophy, Upload, Wallet, Wrench, X,
-  Bookmark, ArrowLeftRight,
+  BookmarkPlus, ChartLine, Download, FileSpreadsheet, Gauge, Home, Moon, Share2,
+  SlidersHorizontal, Sun, Trash2, Upload, Wallet, X, Bookmark,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import Affordability from './PlanningTools'
@@ -20,6 +18,7 @@ import {
 import { PRESETS, HORIZONS } from './lib/fieldSpecs'
 import { compactMoney, formatPercent, money } from './lib/format'
 import { stressScenarios } from './lib/planning'
+import { CLOSE_CALL, deriveInsight, flipSentence, verdictHeadline } from './lib/insights'
 import { useAnimatedNumber, useMediaQuery, usePrefersReducedMotion, useScrollSpy } from './hooks'
 
 interface SavedScenario {
@@ -36,8 +35,8 @@ interface Toast {
 
 const SECTIONS: Array<{ id: string; label: string; short: string; Icon: LucideIcon }> = [
   { id: 'overview', label: 'Your result', short: 'Result', Icon: Gauge },
-  { id: 'afford', label: 'Monthly budget', short: 'Budget', Icon: Wallet },
   { id: 'explore', label: 'Explore the numbers', short: 'Explore', Icon: ChartLine },
+  { id: 'afford', label: 'Monthly budget', short: 'Budget', Icon: Wallet },
   { id: 'saved', label: 'Saved scenarios', short: 'Saved', Icon: Bookmark },
 ]
 
@@ -125,10 +124,10 @@ function Money({ value }: { value: number }) {
   return <>{money.format(useAnimatedNumber(value))}</>
 }
 
-function Metric({ label, value, Icon }: { label: string; value: string; Icon?: LucideIcon }) {
+function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="metric">
-      <span className="metric-label">{Icon && <Icon size={14} aria-hidden="true" />}{label}</span>
+      <span className="metric-label">{label}</span>
       <span className="metric-value">{value}</span>
     </div>
   )
@@ -162,6 +161,8 @@ export default function App() {
   const breakEven = useMemo(() => findBreakEvenStockReturn(deferredInputs, { minRate: 0, maxRate: 0.2, dollarTolerance: 50 }), [deferredInputs])
   const winner = result.summary.winner
   const winnerLabel = winner === 'buy' ? 'Buying' : winner === 'rent' ? 'Renting' : 'Both strategies'
+  const insight = useMemo(() => deriveInsight(deferredInputs, result, breakEven), [deferredInputs, result, breakEven])
+  const headline = verdictHeadline(insight, (value) => compactMoney.format(value))
   const active = useScrollSpy(SECTIONS.map((section) => section.id))
   const buyDisplay = useAnimatedNumber(final.ownerNetWorth, 280)
   const rentDisplay = useAnimatedNumber(final.renterNetWorth, 280)
@@ -177,7 +178,7 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return
-    const timer = window.setTimeout(() => setToast(null), toast.action ? 6000 : 2600)
+    const timer = window.setTimeout(() => setToast(null), toast.action ? 6000 : 4000)
     return () => window.clearTimeout(timer)
   }, [toast])
 
@@ -279,25 +280,25 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [compareA, compareB, inputs, saved])
 
-  const ownerMetrics: Array<[string, string, LucideIcon]> = [
-    ['Home value', money.format(final.homeValue), Home],
-    ['Mortgage left', money.format(final.mortgageBalance), Landmark],
-    ['Equity after sale', money.format(final.realizableHomeEquity), PiggyBank],
-    ['Buyer’s investments', money.format(final.ownerInvestmentPortfolio), TrendingUp],
-    ['Interest paid', money.format(final.cumulativeInterestPaid), Percent],
-    ['Property taxes', money.format(final.cumulativePropertyTaxes), Receipt],
-    ['Maintenance', money.format(final.cumulativeMaintenance), Wrench],
-    ['Mortgage principal and interest per month', money.format(result.summary.mortgagePaymentMonthly), Calendar],
+  const ownerMetrics: Array<[string, string]> = [
+    ['Home value', money.format(final.homeValue)],
+    ['Mortgage left', money.format(final.mortgageBalance)],
+    ['Equity after sale', money.format(final.realizableHomeEquity)],
+    ['Buyer’s investments', money.format(final.ownerInvestmentPortfolio)],
+    ['Interest paid', money.format(final.cumulativeInterestPaid)],
+    ['Property taxes', money.format(final.cumulativePropertyTaxes)],
+    ['Maintenance', money.format(final.cumulativeMaintenance)],
+    ['Mortgage principal and interest per month', money.format(result.summary.mortgagePaymentMonthly)],
   ]
-  const renterMetrics: Array<[string, string, LucideIcon]> = [
-    ['Renter’s investments', money.format(final.renterInvestmentPortfolio), TrendingUp],
-    ['Rent paid', money.format(final.cumulativeRentPaid), KeyRound],
-    ['Contributions', money.format(final.cumulativeRenterInvestmentContributions + result.summary.initialRenterInvestment), Coins],
-    ['Investment gains', money.format(final.renterInvestmentGains), Trophy],
-    ['Year-one rent', money.format(inputs.initialMonthlyRent * 12), Calendar],
-    ['Rent in final year', money.format(final.rent), Calendar],
-    ['Initial investment', money.format(result.summary.initialRenterInvestment), PiggyBank],
-    ['Effective return', formatPercent(result.summary.effectiveStockReturnRate), Percent],
+  const renterMetrics: Array<[string, string]> = [
+    ['Renter’s investments', money.format(final.renterInvestmentPortfolio)],
+    ['Rent paid', money.format(final.cumulativeRentPaid)],
+    ['Contributions', money.format(final.cumulativeRenterInvestmentContributions + result.summary.initialRenterInvestment)],
+    ['Investment gains', money.format(final.renterInvestmentGains)],
+    ['Year-one rent', money.format(inputs.initialMonthlyRent * 12)],
+    ['Rent in final year', money.format(final.rent)],
+    ['Initial investment', money.format(result.summary.initialRenterInvestment)],
+    ['Return after fees and tax', formatPercent(result.summary.effectiveStockReturnRate)],
   ]
 
   const folio = (
@@ -338,98 +339,131 @@ export default function App() {
         {!narrow && <aside className="aside" aria-label="Assumptions">{folio}</aside>}
 
         <div className="workspace">
-          <section className="sheet verdict-sheet" id="overview" aria-labelledby="verdict-title" data-winner={winner}>
+          <section className="sheet verdict-sheet" id="overview" aria-labelledby="verdict-title" data-winner={winner} data-closeness={insight.closeness}>
             <h1 className="verdict-title" id="verdict-title">
-              <span key={winner}>{winner === 'tie' ? <>{winnerLabel} <em>finish even.</em></> : <>{winnerLabel} could leave you <em>{compactMoney.format(result.summary.advantage)} ahead.</em></>}</span>
+              <span key={`${winner}-${insight.closeness}`}>{headline.lead}<em>{headline.emphasis}</em></span>
             </h1>
-            <p className="verdict-copy">Projected after {inputs.horizonYears} {inputs.horizonYears === 1 ? 'year' : 'years'}, accounting for selling costs and investing any housing savings.</p>
+            <p className="verdict-flip">{flipSentence(insight)}</p>
+            <div className="verdict-meta">
+              <label className="horizon">
+                <span>Years you’ll stay</span>
+                <select className="select" value={inputs.horizonYears} onChange={(event) => {
+                  const year = Number(event.target.value)
+                  updateInput('horizonYears', year)
+                  setSelectedYear(year)
+                }}>
+                  {HORIZONS.map((year) => <option key={year} value={year}>{year} {year === 1 ? 'year' : 'years'}</option>)}
+                </select>
+              </label>
+              <p className="verdict-copy">Projected wealth after selling costs, with the cheaper option investing its monthly savings.</p>
+            </div>
 
             {narrow && <button className="adjust-bar" type="button" ref={editButtonRef} aria-haspopup="dialog" onClick={() => setSheetOpen(true)}>
               <SlidersHorizontal size={18} aria-hidden="true" />
               <span><b>Edit your numbers</b><small>{money.format(inputs.homePrice)} home · {money.format(inputs.initialMonthlyRent)}/mo rent</small></span>
             </button>}
 
-            <label className="horizon">
-              <span>How long will you stay?</span>
-              <select className="select" value={inputs.horizonYears} onChange={(event) => {
-                const year = Number(event.target.value)
-                updateInput('horizonYears', year)
-                setSelectedYear(year)
-              }}>
-                {HORIZONS.map((year) => <option key={year} value={year}>{year} {year === 1 ? 'year' : 'years'}</option>)}
-              </select>
-            </label>
+            <dl className="key-row" aria-label="Key numbers">
+              <div className="key-figure">
+                <dt>Wealth gap at year {inputs.horizonYears}</dt>
+                <dd><Money value={insight.gap} /></dd>
+                <dd className="key-note">{winner === 'tie' ? 'Even' : `${winnerLabel} ahead${insight.gapShare === null ? '' : ` · ${formatPercent(insight.gapShare)} of ${winner === 'buy' ? 'renting' : 'buying'}’s total`}`}</dd>
+              </div>
+              <div className="key-figure">
+                <dt>Break-even year</dt>
+                <dd>{insight.leadYear === null ? 'None' : `Year ${insight.leadYear}`}</dd>
+                <dd className="key-note">{winner === 'tie' ? 'No lasting lead' : insight.leadYear === null ? `${winnerLabel} leads from the start` : `${winnerLabel} leads from here on`}</dd>
+              </div>
+              <div className="key-figure">
+                <dt>Break-even stock return</dt>
+                <dd>{breakEven === null ? 'None' : formatPercent(breakEven)}</dd>
+                <dd className="key-note">{breakEven === null ? 'None between 0% and 20%' : `You assumed ${formatPercent(inputs.stockReturnRate)}`}</dd>
+              </div>
+              <div className="key-figure">
+                <dt>Monthly cost difference</dt>
+                <dd><Money value={Math.abs(insight.monthlyCostGap)} /></dd>
+                <dd className="key-note">{Math.abs(insight.monthlyCostGap) < 1 ? 'Same cost in year one' : `${insight.monthlyCostGap > 0 ? 'Buying' : 'Renting'} costs more in year one`}</dd>
+              </div>
+            </dl>
 
-            <h2 className="outcome-label">Estimated wealth</h2>
             <div className="strategy-grid">
               {([
-                ['buy', 'If you buy', Home, buyDisplay],
-                ['rent', 'If you rent', KeyRound, rentDisplay],
-              ] as const).map(([side, title, Icon, amount]) => (
-                <article className={`strategy ${side} ${winner === side ? 'ahead' : ''}`} key={side}>
-                  <h3 className="strategy-name"><Icon size={16} aria-hidden="true" />{title}</h3>
+                ['buy', 'If you buy', buyDisplay],
+                ['rent', 'If you rent', rentDisplay],
+              ] as const).map(([side, title, amount]) => (
+                <div className={`strategy ${side} ${winner === side ? 'ahead' : ''}`} key={side}>
+                  <p className="strategy-name"><span className={`swatch ${side} ${side === 'rent' ? 'dash' : ''}`} aria-hidden="true" />{title}</p>
                   <strong className="strategy-number">{money.format(amount)}</strong>
-                  <p>{side === 'buy' ? 'Equity after sale + investments' : 'Investments'}</p>
-                </article>
+                  <p>{side === 'buy' ? 'Equity after sale + investments' : 'Investments'}{winner === side ? ' · ahead' : ''}</p>
+                </div>
               ))}
             </div>
             <details className="outcome-detail">
-              <summary>See what goes into each total</summary>
+              <summary>What goes into each total</summary>
               <div className="outcome-metrics">
                 {([['Buying', ownerMetrics], ['Renting', renterMetrics]] as const).map(([title, metrics]) => (
                   <div key={title}>
                     <h3>{title}</h3>
-                    <div className="metric-grid">{metrics.map(([label, value, Icon]) => <Metric key={label} label={label} value={value} Icon={Icon} />)}</div>
+                    <div className="metric-grid">{metrics.map(([label, value]) => <Metric key={label} label={label} value={value} />)}</div>
                   </div>
                 ))}
               </div>
             </details>
           </section>
 
+          <div id="explore" className="explore-section">
+            <WealthPath result={result} selectedYear={selectedYear} onYear={setSelectedYear} leadYear={insight.leadYear} />
+            <FlipMap inputs={inputs} />
+            <StressTest inputs={deferredInputs} result={result} variants={variants} />
+          </div>
+
           <Affordability result={result} />
-          <section id="explore" className="explore-section">
-            <h2>Explore the numbers</h2>
-            <details className="explore-item"><summary>How do buying and renting compare over time?</summary>
-              <WealthPath result={result} selectedYear={selectedYear} onYear={setSelectedYear} />
-            </details>
-            <details className="explore-item"><summary>How do home prices and stocks change the result?</summary>
-              <FlipMap inputs={inputs} breakEven={breakEven} />
-            </details>
-            <details className="explore-item"><summary>Does the result hold up under different assumptions?</summary>
-              <StressTest inputs={deferredInputs} result={result} variants={variants} />
-            </details>
-            <details className="explore-item"><summary>See all the numbers by year</summary>
-              <section className="sheet table-sheet" id="table" aria-labelledby="table-title">
-                <header className="sheet-head">
-                  <div><h2 id="table-title">Year-by-year breakdown</h2><p>Scroll the table to compare costs, equity and investments for each year.</p></div>
-                  <button className="button" type="button" onClick={() => { try { downloadText('rent-vs-buy.csv', csvForYears(result.years), 'text/csv') } catch { setToast({ message: 'CSV export failed. Try another browser or export the scenario configuration.' }) } }}><FileSpreadsheet size={16} aria-hidden="true" />Export CSV</button>
-                </header>
-                <div className="table-wrap" tabIndex={0} role="region" aria-label="Year-by-year data">
-                  <table>
-                    <thead><tr><th scope="col">Year</th><th scope="col">Home value</th><th scope="col">Mortgage</th><th scope="col">Equity after sale</th><th scope="col">Buyer investments</th><th scope="col">Owner net worth</th><th scope="col">Buyer cash outlay</th><th scope="col">Annual rent</th><th scope="col">Renter contribution</th><th scope="col">Renter investments</th><th scope="col">Renter net worth</th><th scope="col">Buy − rent</th></tr></thead>
-                    <tbody>{result.years.map((year) => <tr key={year.year} className={year.year === selectedYear ? 'selected' : ''} aria-selected={year.year === selectedYear}><th scope="row">{year.year}</th><td>{money.format(year.homeValue)}</td><td>{money.format(year.mortgageBalance)}</td><td>{money.format(year.realizableHomeEquity)}</td><td>{money.format(year.ownerInvestmentPortfolio)}</td><td>{money.format(year.ownerNetWorth)}</td><td>{money.format(year.ownerHousingCost)}</td><td>{money.format(year.rent)}</td><td>{money.format(year.renterInvestmentContributions)}</td><td>{money.format(year.renterInvestmentPortfolio)}</td><td>{money.format(year.renterNetWorth)}</td><td className={year.netWorthDifference >= 0 ? 'positive' : 'negative'}>{money.format(year.netWorthDifference)}</td></tr>)}</tbody>
-                  </table>
-                </div>
-              </section>
-            </details>
-          </section>
+
+          <details className="sheet disclosure table-sheet" id="table">
+            <summary><h2 id="table-title">Year-by-year table</h2><span className="summary-note">Every figure behind the charts, one row per year.</span></summary>
+            <div className="table-tools">
+              <p className="note">Scroll sideways for more columns; the year stays pinned.</p>
+              <button className="button" type="button" onClick={() => { try { downloadText('rent-vs-buy.csv', csvForYears(result.years), 'text/csv') } catch { setToast({ message: 'CSV export failed. Try another browser or export the scenario configuration.' }) } }}><FileSpreadsheet size={16} aria-hidden="true" />Export CSV</button>
+            </div>
+            <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="table-title">
+              <table>
+                <thead><tr><th scope="col">Year</th><th scope="col">Home value</th><th scope="col">Mortgage</th><th scope="col">Equity after sale</th><th scope="col">Buyer investments</th><th scope="col">Owner net worth</th><th scope="col">Buyer cash outlay</th><th scope="col">Annual rent</th><th scope="col">Renter contribution</th><th scope="col">Renter investments</th><th scope="col">Renter net worth</th><th scope="col">Buy − rent</th></tr></thead>
+                <tbody>{result.years.map((year) => <tr key={year.year} className={year.year === selectedYear ? 'selected' : ''} aria-current={year.year === selectedYear ? 'true' : undefined}><th scope="row">{year.year}</th><td>{money.format(year.homeValue)}</td><td>{money.format(year.mortgageBalance)}</td><td>{money.format(year.realizableHomeEquity)}</td><td>{money.format(year.ownerInvestmentPortfolio)}</td><td>{money.format(year.ownerNetWorth)}</td><td>{money.format(year.ownerHousingCost)}</td><td>{money.format(year.rent)}</td><td>{money.format(year.renterInvestmentContributions)}</td><td>{money.format(year.renterInvestmentPortfolio)}</td><td>{money.format(year.renterNetWorth)}</td><td className={year.netWorthDifference >= 0 ? 'positive' : 'negative'}>{money.format(year.netWorthDifference)}</td></tr>)}</tbody>
+              </table>
+            </div>
+          </details>
+
+          <details className="sheet disclosure" id="method">
+            <summary><h2>How the comparison works</h2><span className="summary-note">What counts as wealth, how fairness is kept, and what is saved.</span></summary>
+            <div className="method">
+              <p><b>Wealth.</b> The owner’s portfolio plus home equity after mortgage payoff, selling costs, and entered home-gains tax. The renter’s wealth is the investment portfolio. Principal payments build equity; they also use monthly cash.</p>
+              <p><b>Fairness.</b> Both strategies receive the same base investment contributions. The cheaper housing strategy invests the annual cost difference at year-end. By default, renters invest the cash otherwise spent on a down payment and closing. Custom starting portfolios can create unequal starting wealth.</p>
+              <p><b>What moves the answer.</b> Returns, rent increases, repairs, transaction costs, and how long you stay. Stress tests change one assumption at a time and do not assign probabilities. Tax benefits are manual estimates; refinancing uses the remaining original loan term and does not include refinance fees.</p>
+              <p><b>Close calls.</b> The headline says “close call” when the lead is under {CLOSE_CALL.relativeGap * 100}% of the trailing strategy’s wealth, or when the break-even stock return is within {CLOSE_CALL.returnMargin * 100} percentage point of your assumption.</p>
+              <p><b>Saving and sharing.</b> Saved scenarios live in this browser. Export a configuration to back it up and import it later. Scenario links contain housing and investment assumptions. The household budget stays in this tab, resets on reload, and is never included in scenario links or exports.</p>
+            </div>
+          </details>
 
           <section className="sheet saved-sheet" id="saved" aria-labelledby="scenario-title">
             <div className="saved-grid">
               <div>
-                <header className="mini-head"><h2 id="scenario-title"><Bookmark size={20} aria-hidden="true" />Saved scenarios</h2><p>Kept only in this browser.</p></header>
+                <header className="mini-head"><h2 id="scenario-title">Saved scenarios</h2><p>Kept only in this browser.</p></header>
                 <div className="save-row">
                   <input className="input" value={scenarioName} onChange={(event) => setScenarioName(event.target.value)} aria-label="Scenario name" />
                   <button className="button primary" type="button" onClick={saveScenario}><BookmarkPlus size={16} aria-hidden="true" />Save</button>
                 </div>
                 <div className="scenario-list">
-                  {saved.length === 0 && <p className="empty"><Bookmark size={18} aria-hidden="true" />Save a scenario to compare it later.</p>}
+                  {saved.length === 0 && <p className="empty">Nothing saved yet. Name the current assumptions and save them to compare later.</p>}
                   {saved.map((scenario) => (
                     <div className="scenario-row" key={scenario.id}>
                       <div><strong>{scenario.name}</strong><span>{new Date(scenario.savedAt).toLocaleDateString()}</span></div>
                       <div className="row-actions">
                         <button className="button" type="button" onClick={() => { setInputs(scenario.inputs); setToast({ message: `${scenario.name} loaded` }) }}>Load</button>
-                        <button className="icon-button" type="button" aria-label={`Delete ${scenario.name}`} onClick={() => commitSaved(saved.filter((item) => item.id !== scenario.id), `${scenario.name} removed`)}><Trash2 size={16} aria-hidden="true" /></button>
+                        <button className="icon-button" type="button" aria-label={`Delete ${scenario.name}`} onClick={() => {
+                          const before = saved
+                          commitSaved(saved.filter((item) => item.id !== scenario.id))
+                          setToast({ message: `${scenario.name} deleted`, action: { label: 'Undo', run: () => commitSaved(before, `${scenario.name} restored`) } })
+                        }}><Trash2 size={16} aria-hidden="true" /></button>
                       </div>
                     </div>
                   ))}
@@ -457,28 +491,20 @@ export default function App() {
                 </div>
               </div>
               <div>
-                <header className="mini-head"><h2><ArrowLeftRight size={20} aria-hidden="true" />Compare scenarios</h2><p>Compares the best strategy in each saved scenario.</p></header>
+                <header className="mini-head"><h3 id="compare-title">Compare scenarios</h3><p>Best outcome in each scenario, buying or renting.</p></header>
                 <div className="compare-selects">
                   <select className="select" aria-label="First scenario" value={compareA} onChange={(event) => setCompareA(event.target.value)}><option value="current">Current scenario</option>{saved.map((scenario) => <option value={scenario.id} key={scenario.id}>{scenario.name}</option>)}</select>
                   <select className="select" aria-label="Second scenario" value={compareB} onChange={(event) => setCompareB(event.target.value)}><option value="">Choose a saved scenario</option>{saved.map((scenario) => <option value={scenario.id} key={scenario.id}>{scenario.name}</option>)}</select>
                 </div>
-                <div className="compare-result">
-                  <span className="eyebrow">First minus second</span>
-                  <strong>{comparison?.horizonMismatch ? 'Match horizons first' : comparison ? money.format(comparison.difference) : 'Select two scenarios'}</strong>
-                  {comparison && <p className="note">{comparison.horizonMismatch ? `These scenarios end at years ${comparison.horizonA} and ${comparison.horizonB}; comparing final dollar values would mislead.` : `Best-strategy outcomes at year ${comparison.horizonA}: ${money.format(comparison.aBest)} and ${money.format(comparison.bBest)}.`}</p>}
+                <div className="compare-result" aria-live="polite">
+                  {comparison?.horizonMismatch
+                    ? <p className="note">These scenarios end at years {comparison.horizonA} and {comparison.horizonB}. Set the same number of years in both to compare final wealth.</p>
+                    : comparison
+                      ? <><span className="compare-label">Difference, first minus second</span><strong>{money.format(comparison.difference)}</strong><p className="note">{`Best outcomes at year ${comparison.horizonA}: ${money.format(comparison.aBest)} and ${money.format(comparison.bBest)}.`}</p></>
+                      : <p className="note">{saved.length ? 'Choose a saved scenario to compare.' : 'Save a scenario first, then compare it with the current one.'}</p>}
                 </div>
               </div>
             </div>
-          </section>
-
-
-
-          <section className="sheet notes-sheet" aria-labelledby="how-title">
-            <h2 id="how-title"><Info size={20} aria-hidden="true" />How it works</h2>
-            <details><summary>What counts as wealth?</summary><p>The owner’s portfolio plus home equity after mortgage payoff, selling costs, and entered home-gains tax. The renter’s wealth is the investment portfolio. Principal payments build equity; they also use monthly cash.</p></details>
-            <details><summary>How is the comparison kept fair?</summary><p>Both strategies receive the same base investment contributions. The cheaper housing strategy invests the annual cost difference at year-end. By default, renters invest the cash otherwise spent on a down payment and closing. Custom starting portfolios can create unequal starting wealth.</p></details>
-            <details><summary>What can change the answer?</summary><p>Returns, rent increases, repairs, transaction costs, and how long you stay. Stress tests change one assumption at a time and do not assign probabilities. Tax benefits are manual estimates; refinancing uses the remaining original loan term and does not include refinance fees.</p></details>
-            <details><summary>What is saved or shared?</summary><p>Saved scenarios live in this browser. Export a configuration to back it up and import it later. Scenario links contain housing and investment assumptions. The household budget stays in this tab, resets on reload, and is never included in scenario links or exports.</p></details>
           </section>
         </div>
       </main>

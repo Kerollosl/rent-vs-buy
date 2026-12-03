@@ -11,10 +11,7 @@ function describe(cell: SensitivityCell) {
   return `${cell.winner === 'buy' ? 'Buying' : 'Renting'} ahead by ${money.format(Math.abs(cell.advantage))}`
 }
 
-export default function FlipMap({ inputs, breakEven }: {
-  inputs: CalculatorInputs
-  breakEven: number | null
-}) {
+export default function FlipMap({ inputs }: { inputs: CalculatorInputs }) {
   // The 5x5 sensitivity grid runs 25 full projections; compute it from a deferred copy.
   const deferred = useDeferredValue(inputs)
   const stockRates = useMemo(() => [-2, -1, 0, 1, 2].map((k) => round(deferred.stockReturnRate + k * 0.02)), [deferred.stockReturnRate])
@@ -29,20 +26,11 @@ export default function FlipMap({ inputs, breakEven }: {
     <section className="sheet flip-sheet" id="flip" aria-labelledby="flip-title">
       <header className="sheet-head">
         <div>
-          <h2 id="flip-title">What changes the answer?</h2>
-          <p>See who comes out ahead by year {inputs.horizonYears} at different annual rates. Tap a square to see the dollar gap.</p>
+          <h2 id="flip-title">Where the answer flips</h2>
+          <p>Who leads at year {inputs.horizonYears} if stock returns or home prices grow faster or slower than you assumed. Select a square for the dollar gap.</p>
         </div>
       </header>
       <div className="flip-body">
-        <div className="gauge">
-          <div className="gauge-copy">
-            <h3>Stock return needed to break even</h3>
-            {breakEven === null
-              ? <p>The calculator found no break-even point between 0% and 20% annual stock returns.</p>
-              : <><strong className="gauge-value">{formatPercent(breakEven)}</strong><p>At about this return, buying and renting end with the same wealth at year {inputs.horizonYears}.</p></>}
-            <p>Your assumed return is <b>{formatPercent(inputs.stockReturnRate)}</b>.</p>
-          </div>
-        </div>
         <div className="heat-wrap">
           <div className="heat" role="group" aria-label="Compare home price growth and stock return assumptions">
             <div className="heat-axis-top">Annual stock return</div>
