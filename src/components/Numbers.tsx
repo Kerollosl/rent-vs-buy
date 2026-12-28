@@ -1,7 +1,8 @@
-import { useId, type CSSProperties } from 'react'
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { ChevronDown } from 'lucide-react'
 import type { CalculatorInputs } from '../lib/calculator'
-import { FIELD_GROUPS, MAIN_FIELDS, type FieldSpec } from '../lib/fieldSpecs'
+import { FIELD_GROUPS, type FieldGroup, type FieldSpec, type MainField } from '../lib/fieldSpecs'
+import { formatPercent, labelMoney, money } from '../lib/format'
 import { downPaymentOf, renterCashIsLinked, upfrontCash } from '../lib/scenario'
 import NumberInput from './NumberInput'
 
@@ -44,11 +45,13 @@ function Field({ spec, inputs, onChange, slider = false, children }: { spec: Fie
   }
   return (
     <div className="field">
-      <label htmlFor={id}>{spec.label}</label>
+      <span className="name">
+        <label htmlFor={id}>{spec.label}</label>
+        {spec.help && <small id={`${id}-help`}>{spec.help}</small>}
+      </span>
       <Unit prefix={spec.format === 'currency' ? '$' : undefined} suffix={spec.format === 'percent' ? '%' : undefined}>
         <NumberInput id={id} aria-describedby={spec.help ? `${id}-help` : undefined} {...shape} />
       </Unit>
-      {spec.help && <small id={`${id}-help`}>{spec.help}</small>}
       {children}
       {slider && <Slider label={spec.label} {...shape} />}
     </div>
@@ -112,35 +115,64 @@ function LoanTerm({ inputs, onChange }: { inputs: CalculatorInputs; onChange: Ch
   )
 }
 
+/** The one setting that sums a group up, shown on its tab. */
+const gist = (id: FieldGroup['id'], inputs: CalculatorInputs) => ({
+  buy: `${labelMoney.format(inputs.homePrice)} home`,
+  rent: `${money.format(inputs.initialMonthlyRent)}/mo`,
+  both: `${formatPercent(inputs.stockReturnRate).replace('.0%', '%')} stocks`,
+})[id]
+
 export default function Numbers({ inputs, onChange, onReset }: { inputs: CalculatorInputs; onChange: Change; onReset: () => void }) {
+  const [open, setOpen] = useState<FieldGroup['id']>('buy')
+  const tabs = useRef<HTMLDivElement>(null)
+  const id = useId()
+
+  const onTabKey = (event: KeyboardEvent) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
+    if (!step) return
+    event.preventDefault()
+    const next = (FIELD_GROUPS.findIndex((group) => group.id === open) + step + FIELD_GROUPS.length) % FIELD_GROUPS.length
+    setOpen(FIELD_GROUPS[next].id)
+    tabs.current?.querySelectorAll('button')[next].focus()
+  }
+
+  const control = (field: MainField) => {
+    if (field === 'downPayment') return <DownPayment key={field} inputs={inputs} onChange={onChange} />
+    if (field === 'mortgageTermYears') return <LoanTerm key={field} inputs={inputs} onChange={onChange} />
+    if (field === 'maintenance') return <Maintenance key={field} inputs={inputs} onChange={onChange} />
+    return (
+      <Field key={field.key} spec={field} inputs={inputs} onChange={onChange} slider={field.slider}>
+        {field.key === 'renterInitialInvestment' && !renterCashIsLinked(inputs) && (
+          <button type="button" className="text-button" onClick={() => onChange('renterInitialInvestment', upfrontCash(inputs))}>Match the buyer’s up-front cash</button>
+        )}
+      </Field>
+    )
+  }
+
   return (
     <section className="numbers" id="numbers" aria-labelledby="numbers-title">
       <header>
         <h2 id="numbers-title">Your numbers</h2>
         <button type="button" className="text-button" onClick={onReset}>Reset</button>
       </header>
-      <div className="main-fields">
-        <Field spec={MAIN_FIELDS.homePrice} inputs={inputs} onChange={onChange} slider />
-        <DownPayment inputs={inputs} onChange={onChange} />
-        <Field spec={MAIN_FIELDS.mortgageInterestRate} inputs={inputs} onChange={onChange} slider />
-        <Field spec={MAIN_FIELDS.initialMonthlyRent} inputs={inputs} onChange={onChange} slider />
+      <div className="tabs" role="tablist" aria-labelledby="numbers-title" ref={tabs} onKeyDown={onTabKey}>
+        {FIELD_GROUPS.map((group) => (
+          <button
+            key={group.id} type="button" role="tab" className={group.id} id={`${id}-${group.id}`} aria-controls={`${id}-${group.id}-panel`}
+            aria-selected={group.id === open} tabIndex={group.id === open ? 0 : -1} onClick={() => setOpen(group.id)}
+          >
+            <b>{group.title}</b><small>{gist(group.id, inputs)}</small>
+          </button>
+        ))}
       </div>
-      <h3>Fine-tune</h3>
       {FIELD_GROUPS.map((group) => (
-        <details className="group" key={group.id}>
-          <summary>{group.title}<ChevronDown size={18} aria-hidden="true" /></summary>
-          <div>
-            {group.id === 'loan' && <LoanTerm inputs={inputs} onChange={onChange} />}
-            {group.fields.map((spec) => (
-              <Field key={spec.key} spec={spec} inputs={inputs} onChange={onChange}>
-                {spec.key === 'renterInitialInvestment' && !renterCashIsLinked(inputs) && (
-                  <button type="button" className="text-button" onClick={() => onChange('renterInitialInvestment', upfrontCash(inputs))}>Match the buyer’s up-front cash</button>
-                )}
-              </Field>
-            ))}
-            {group.id === 'owning' && <Maintenance inputs={inputs} onChange={onChange} />}
-          </div>
-        </details>
+        <div key={group.id} role="tabpanel" id={`${id}-${group.id}-panel`} aria-labelledby={`${id}-${group.id}`} hidden={group.id !== open}>
+          <div className="main-fields">{group.main.map(control)}</div>
+          <details className="group">
+            <summary>Fine-tune<ChevronDown size={18} aria-hidden="true" /></summary>
+            <div>{group.fine.map(control)}</div>
+          </details>
+        </div>
       ))}
     </section>
   )

@@ -20,71 +20,79 @@ export const EXAMPLES: Record<string, CalculatorInputs> = {
   },
 }
 
-/** Always on screen, each with a slider. The down payment gets its own control. */
-export const MAIN_FIELDS = {
-  homePrice: { key: 'homePrice', label: 'Home price', min: 50000, max: 2500000, step: 10000, format: 'currency' },
-  mortgageInterestRate: { key: 'mortgageInterestRate', label: 'Mortgage rate', min: 0, max: 0.14, step: 0.0005, format: 'percent' },
-  initialMonthlyRent: { key: 'initialMonthlyRent', label: 'Monthly rent', min: 0, max: 15000, step: 50, format: 'currency' },
-} satisfies Record<string, FieldSpec>
+/** Controls that need more than one input. Everything else is a plain field. */
+export type SpecialField = 'downPayment' | 'mortgageTermYears' | 'maintenance'
+
+/** A field in the main list. A slider suits the settings people play with. */
+export type MainField = SpecialField | (FieldSpec & { slider?: boolean })
 
 export interface FieldGroup {
-  id: string
+  id: 'buy' | 'rent' | 'both'
   title: string
-  fields: FieldSpec[]
+  /** What moves the answer most, always on screen. */
+  main: MainField[]
+  /** The rest, in a closed section underneath. */
+  fine: FieldSpec[]
 }
+
+const money = (key: FieldSpec['key'], label: string, max: number, step: number, help?: string, min = 0): FieldSpec => ({ key, label, min, max, step, format: 'currency', help })
+const percent = (key: FieldSpec['key'], label: string, max: number, step: number, help?: string, min = 0): FieldSpec => ({ key, label, min, max, step, format: 'percent', help })
 
 export const FIELD_GROUPS: FieldGroup[] = [
   {
-    id: 'growth', title: 'Growth and returns', fields: [
-      { key: 'homeAppreciationRate', label: 'Home price growth', min: -0.03, max: 0.1, step: 0.001, format: 'percent' },
-      { key: 'rentInflationRate', label: 'Rent growth', min: -0.02, max: 0.12, step: 0.001, format: 'percent' },
-      { key: 'stockReturnRate', label: 'Stock return', min: -0.05, max: 0.18, step: 0.001, format: 'percent', help: 'Before fees and tax.' },
-      { key: 'inflationRate', label: 'Inflation', min: 0, max: 0.12, step: 0.005, format: 'percent', help: 'Only used to show today’s money.' },
+    id: 'buy', title: 'Buy',
+    main: [
+      { ...money('homePrice', 'Home price', 2500000, 10000, undefined, 50000), slider: true },
+      'downPayment',
+      { ...percent('mortgageInterestRate', 'Mortgage rate', 0.14, 0.0005), slider: true },
+      { ...percent('homeAppreciationRate', 'Home price growth', 0.1, 0.001, undefined, -0.03), slider: true },
+      'mortgageTermYears',
+      percent('propertyTaxRate', 'Property tax', 0.04, 0.0005, 'Of home value, yearly.'),
+      'maintenance',
+      money('hoaMonthly', 'HOA', 3000, 25, 'Per month.'),
     ],
-  },
-  {
-    id: 'owning', title: 'Cost of owning', fields: [
-      { key: 'propertyTaxRate', label: 'Property tax', min: 0, max: 0.04, step: 0.0005, format: 'percent', help: 'Of the home’s value, each year.' },
-      { key: 'homeownersInsuranceAnnual', label: 'Home insurance', min: 0, max: 20000, step: 100, format: 'currency', help: 'Per year.' },
-      { key: 'hoaMonthly', label: 'HOA', min: 0, max: 3000, step: 25, format: 'currency', help: 'Per month.' },
-      { key: 'renovationCosts', label: 'Renovation', min: 0, max: 500000, step: 5000, format: 'currency', help: 'Once, in year one. Adds no home value.' },
-      { key: 'annualCapitalImprovements', label: 'Improvements', min: 0, max: 50000, step: 500, format: 'currency', help: 'Per year.' },
-    ],
-  },
-  {
-    id: 'loan', title: 'Loan, buying and selling', fields: [
-      { key: 'buyerClosingCosts', label: 'Closing costs', min: 0, max: 100000, step: 1000, format: 'currency', help: 'Paid once when you buy.' },
-      { key: 'sellingCostRate', label: 'Selling costs', min: 0, max: 0.12, step: 0.005, format: 'percent', help: 'Of the sale price.' },
-      { key: 'extraMortgagePaymentMonthly', label: 'Extra payment', min: 0, max: 10000, step: 100, format: 'currency', help: 'Extra principal each month.' },
-      { key: 'pmiAnnual', label: 'PMI', min: 0, max: 15000, step: 100, format: 'currency', help: 'Per year, until the loan drops to 80% of the home’s value.' },
+    fine: [
+      money('homeownersInsuranceAnnual', 'Home insurance', 20000, 100, 'Per year.'),
+      money('buyerClosingCosts', 'Closing costs', 100000, 1000, 'Paid once when you buy.'),
+      percent('sellingCostRate', 'Selling costs', 0.12, 0.005, 'Of the sale price.'),
+      money('pmiAnnual', 'PMI', 15000, 100, 'Per year, until the loan drops to 80% of the home’s value.'),
+      money('extraMortgagePaymentMonthly', 'Extra payment', 10000, 100, 'Extra principal each month.'),
       { key: 'refinanceYear', label: 'Refinance in year', min: 0, max: 40, step: 1, format: 'number', help: '0 means never.' },
-      { key: 'refinanceInterestRate', label: 'Refinance rate', min: 0, max: 0.14, step: 0.0005, format: 'percent' },
+      percent('refinanceInterestRate', 'Refinance rate', 0.14, 0.0005),
+      money('renovationCosts', 'Renovation', 500000, 5000, 'Once, in year one. Adds no home value.'),
+      money('annualCapitalImprovements', 'Improvements', 50000, 500, 'Per year.'),
+      percent('maintenanceInflationRate', 'Maintenance growth', 0.12, 0.005, 'On top of home price growth, unless you set a dollar amount.'),
+      percent('homeownersInsuranceInflationRate', 'Home insurance growth', 0.12, 0.005),
+      percent('hoaInflationRate', 'HOA growth', 0.12, 0.005),
+      percent('homeCapitalGainsTaxRate', 'Tax on home gains', 0.5, 0.01, 'When you sell, above the tax-free amount.'),
+      money('capitalGainsExclusion', 'Tax-free home gain', 1000000, 10000),
+      percent('mortgageInterestTaxBenefitRate', 'Mortgage interest tax back', 0.5, 0.01, 'Share of interest you get back.'),
+      percent('propertyTaxBenefitRate', 'Property tax back', 0.5, 0.01, 'Share of property tax you get back.'),
     ],
   },
   {
-    id: 'investing', title: 'Renting and investing', fields: [
-      { key: 'rentersInsuranceAnnual', label: 'Renters insurance', min: 0, max: 3000, step: 25, format: 'currency', help: 'Per year.' },
-      { key: 'renterInitialInvestment', label: 'Renter starts with', min: 0, max: 1500000, step: 5000, format: 'currency', help: 'Normally the down payment plus closing costs, invested instead.' },
-      { key: 'additionalMonthlyInvestment', label: 'Invest monthly', min: 0, max: 10000, step: 100, format: 'currency', help: 'Either way, on top of housing.' },
-      { key: 'additionalAnnualInvestment', label: 'Invest yearly', min: 0, max: 120000, step: 1000, format: 'currency', help: 'Either way, at year end.' },
-      { key: 'investmentManagementDrag', label: 'Investment fees', min: 0, max: 0.03, step: 0.0005, format: 'percent', help: 'Taken off the stock return.' },
+    id: 'rent', title: 'Rent',
+    main: [
+      { ...money('initialMonthlyRent', 'Monthly rent', 15000, 50), slider: true },
+      { ...percent('rentInflationRate', 'Rent growth', 0.12, 0.001, undefined, -0.02), slider: true },
+      money('renterInitialInvestment', 'Starting investment', 1500000, 5000, 'Normally the down payment plus closing costs.'),
+    ],
+    fine: [
+      money('rentersInsuranceAnnual', 'Renters insurance', 3000, 25, 'Per year.'),
+      percent('rentersInsuranceInflationRate', 'Renters insurance growth', 0.12, 0.005),
     ],
   },
   {
-    id: 'taxes', title: 'Taxes', fields: [
-      { key: 'investmentTaxRate', label: 'Tax on investment gains', min: 0, max: 0.5, step: 0.01, format: 'percent', help: 'Applied every year to gains.' },
-      { key: 'homeCapitalGainsTaxRate', label: 'Tax on home gains', min: 0, max: 0.5, step: 0.01, format: 'percent', help: 'When you sell, above the tax-free amount.' },
-      { key: 'capitalGainsExclusion', label: 'Tax-free home gain', min: 0, max: 1000000, step: 10000, format: 'currency' },
-      { key: 'mortgageInterestTaxBenefitRate', label: 'Mortgage interest tax back', min: 0, max: 0.5, step: 0.01, format: 'percent', help: 'Share of interest you get back.' },
-      { key: 'propertyTaxBenefitRate', label: 'Property tax back', min: 0, max: 0.5, step: 0.01, format: 'percent', help: 'Share of property tax you get back.' },
+    id: 'both', title: 'Both',
+    main: [
+      { ...percent('stockReturnRate', 'Stock return', 0.18, 0.001, 'Before fees and tax.', -0.05), slider: true },
+      money('additionalMonthlyInvestment', 'Invest monthly', 10000, 100, 'Either way, on top of housing.'),
+      percent('inflationRate', 'Inflation', 0.12, 0.005, 'Only used to show today’s money.'),
     ],
-  },
-  {
-    id: 'increases', title: 'Yearly cost increases', fields: [
-      { key: 'maintenanceInflationRate', label: 'Maintenance', min: 0, max: 0.12, step: 0.005, format: 'percent', help: 'On top of home price growth, unless you set a dollar amount.' },
-      { key: 'homeownersInsuranceInflationRate', label: 'Home insurance', min: 0, max: 0.12, step: 0.005, format: 'percent' },
-      { key: 'hoaInflationRate', label: 'HOA', min: 0, max: 0.12, step: 0.005, format: 'percent' },
-      { key: 'rentersInsuranceInflationRate', label: 'Renters insurance', min: 0, max: 0.12, step: 0.005, format: 'percent' },
+    fine: [
+      money('additionalAnnualInvestment', 'Invest yearly', 120000, 1000, 'Either way, at year end.'),
+      percent('investmentManagementDrag', 'Investment fees', 0.03, 0.0005, 'Taken off the stock return.'),
+      percent('investmentTaxRate', 'Tax on investment gains', 0.5, 0.01, 'Applied every year to gains.'),
     ],
   },
 ]

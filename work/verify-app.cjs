@@ -31,6 +31,11 @@ async function main() {
     const page = await open({ viewport: { width, height }, colorScheme })
     await fits(page, name)
     await shoot(page, name, false)
+    for (const group of ['Rent', 'Both', 'Buy']) {
+      await page.getByRole('tab', { name: group }).click()
+      await fits(page, `${name}, ${group}`)
+      await shoot(page, `${name}-${group.toLowerCase()}`, false)
+    }
     await openFolds(page)
     await page.waitForTimeout(300)
     await fits(page, `${name}, all sections open`)
@@ -41,6 +46,7 @@ async function main() {
   // Editing changes the answer, and the page remembers it.
   const page = await open({ viewport: { width: 1280, height: 800 } })
   assert.match(await page.locator('h1').innerText(), /^Buying wins/)
+  assert.match(await page.locator('.gap').innerText(), /^\$71,498 \(4\.8%\) more/)
   await page.locator('#stay').fill('10')
   assert.match(await page.locator('h1').innerText(), /^Renting wins/)
   assert.match(await page.locator('.flip').innerText(), /Buying wins if you stay \d+ years or more/)
@@ -48,7 +54,9 @@ async function main() {
   await page.getByLabel('Down payment as a percent of the price').fill('25')
   assert.equal(await page.getByLabel('Down payment', { exact: true }).inputValue(), '100,000')
   await openFolds(page)
-  assert.equal(await page.getByLabel('Renter starts with').inputValue(), '115,000')
+  await page.getByRole('tab', { name: 'Buy' }).press('ArrowRight')
+  assert.equal(await page.getByLabel('Starting investment').inputValue(), '115,000')
+  await page.getByRole('tab', { name: 'Buy' }).click()
   await page.getByLabel('Refinance in year').fill('5.5')
   await page.getByLabel('Refinance in year').press('Tab')
   await page.reload()

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Winner, YearResult } from '../lib/calculator'
-import { compactMoney, labelMoney } from '../lib/format'
+import { compactMoney, labelMoney, leadPercent } from '../lib/format'
 import type { MoneyScene } from '../scene/moneyScene'
 import { usePrefersReducedMotion } from '../hooks'
 import StaySlider from './StaySlider'
@@ -31,6 +31,7 @@ export default function MoneyStage({ years, stay, winner, onStay, children, side
   const still = usePrefersReducedMotion()
 
   const { ownerNetWorth: buy, renterNetWorth: rent, netWorthDifference } = years[stay]
+  const percent = leadPercent(Math.max(buy, rent), Math.min(buy, rent))
   const largest = useMemo(() => Math.max(1, ...years.flatMap((year) => [year.ownerNetWorth, year.renterNetWorth])), [years])
   const totals = useRef({ buy, rent, largest })
   totals.current = { buy, rent, largest }
@@ -86,7 +87,7 @@ export default function MoneyStage({ years, stay, winner, onStay, children, side
             <div key={key} ref={ref} className={`tag ${key} ${winner === key ? 'ahead' : ''}`} style={state === 'flat' ? { height: `${20 + 80 * Math.max(0, value) / largest}%` } : undefined}>
               <dt>{name}</dt>
               <dd>{labelMoney.format(value)}</dd>
-              {winner === key && <dd className="lead">+{compactMoney.format(Math.abs(netWorthDifference))}</dd>}
+              {winner === key && <dd className="lead">+{compactMoney.format(Math.abs(netWorthDifference))}{percent && ` · ${percent}`}</dd>}
             </div>
           ))}
         </dl>
