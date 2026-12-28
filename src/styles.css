@@ -146,7 +146,6 @@ textarea.input { height: auto; }
 
 /* Charts */
 .chart { position: relative; }
-.chart.pickable { cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .chart svg { display: block; overflow: visible; }
 .chart text { fill: var(--soft); font-size: 13px; }
 .chart .grid { stroke: var(--line); }
