@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { BASELINE_INPUTS, calculateScenario, findBreakEvenStockReturn, type CalculationResult } from './calculator'
-import { CLOSE_CALL, deriveInsight, flipSentence, verdictHeadline } from './insights'
+import { BASELINE_INPUTS, calculateScenario, findBreakEvenStockReturn, type CalculationResult, type YearResult } from './calculator'
+import { CLOSE_CALL, deriveInsight, stayOutlook, staySentence, verdict } from './insights'
 import { niceScale, niceStep, yearTicks } from './ticks'
-
-const compact = (value: number) => `$${Math.round(value / 1000)}K`
 
 function fake(overrides: Partial<CalculationResult['summary']>, yearOne = { ownerHousingCost: 36000, renterHousingCost: 30000 }): CalculationResult {
   const base = calculateScenario(BASELINE_INPUTS)
@@ -20,7 +18,6 @@ describe('deriveInsight', () => {
     expect(insight.winner).toBe(result.summary.winner)
     expect(insight.gap).toBe(result.summary.advantage)
     expect(insight.monthlyCostGap).toBeCloseTo((result.years[1].ownerHousingCost - result.years[1].renterHousingCost) / 12, 6)
-    if (insight.leadYear !== null) expect(result.years[insight.leadYear].winner).toBe(result.summary.winner)
   })
 
   it('calls a small relative gap a close call', () => {
@@ -38,33 +35,39 @@ describe('deriveInsight', () => {
     const inputs = { ...BASELINE_INPUTS, stockReturnRate: 0.08 }
     const insight = deriveInsight(inputs, fake({ winner: 'rent', advantage: 400000, percentageAdvantage: 0.3 }), 0.03)
     expect(insight.closeness).toBe('clear')
-    expect(insight.flipsWhenReturnIs).toBe('below')
-  })
-
-  it('reports no lead year when the winner led throughout', () => {
-    const insight = deriveInsight(BASELINE_INPUTS, fake({ winner: 'buy', crossoverYears: [], crossoverYear: null }), null)
-    expect(insight.leadYear).toBeNull()
   })
 })
 
 describe('verdict copy', () => {
-  it('states a close call with its margin and the flip point', () => {
-    const inputs = { ...BASELINE_INPUTS, stockReturnRate: 0.08 }
-    const insight = deriveInsight(inputs, fake({ winner: 'buy', advantage: 71500, percentageAdvantage: 0.048 }), 0.082)
-    const head = verdictHeadline(insight, compact)
-    expect(head.lead + head.emphasis).toBe('Close call: buying leads by $72K (4.8%).')
-    expect(flipSentence(insight)).toBe('The lead flips to renting if stocks return more than 8.2% a year. You assumed 8.0%.')
+  const insight = (winner: 'buy' | 'rent' | 'tie', percentageAdvantage: number | null) =>
+    deriveInsight(BASELINE_INPUTS, fake({ winner, percentageAdvantage }), null)
+
+  it('says who wins and whether it is close', () => {
+    expect(verdict(insight('buy', 0.048))).toBe('Buying wins, barely')
+    expect(verdict(insight('rent', 0.3))).toBe('Renting wins')
+    expect(verdict(insight('tie', null))).toBe('It’s a tie')
+  })
+})
+
+describe('stay outlook', () => {
+  const years = (pattern: string) => ['rent', ...[...pattern].map((c) => (c === 'b' ? 'buy' : 'rent'))].map((winner, year) => ({ year, winner })) as YearResult[]
+
+  it('names the year buying takes over, from either side of it', () => {
+    const projection = years('rrrbbb')
+    expect(stayOutlook(projection, 5)).toEqual({ since: 4, until: null })
+    expect(stayOutlook(projection, 2)).toEqual({ since: null, until: 4 })
+    expect(staySentence('buy', { since: 4, until: null }, 40)).toBe('Renting wins if you leave before year 4.')
+    expect(staySentence('rent', { since: null, until: 4 }, 40)).toBe('Buying wins if you stay 4 years or more.')
   })
 
-  it('states a clear lead without hedging', () => {
-    const inputs = { ...BASELINE_INPUTS, stockReturnRate: 0.08 }
-    const head = verdictHeadline(deriveInsight(inputs, fake({ winner: 'rent', advantage: 250000, percentageAdvantage: 0.2 }), null), compact)
-    expect(head.lead).toBe('Renting leads by ')
+  it('handles a lead that never changes and one that changes twice', () => {
+    expect(staySentence('rent', stayOutlook(years('rrrr'), 3), 4)).toBe('Renting wins for any stay up to 4 years.')
+    expect(stayOutlook(years('rrbbrr'), 3)).toEqual({ since: 3, until: 5 })
   })
 
-  it('handles a tie', () => {
-    const head = verdictHeadline(deriveInsight(BASELINE_INPUTS, fake({ winner: 'tie', advantage: 0, percentageAdvantage: null }), null), compact)
-    expect(head.lead + ' ' + head.emphasis).toBe('Buying and renting finish even.')
+  it('matches the calculator', () => {
+    const projection = calculateScenario({ ...BASELINE_INPUTS, horizonYears: 40 })
+    expect(stayOutlook(projection.years, 30).since).toBe(projection.summary.crossoverYears.at(-1))
   })
 })
 

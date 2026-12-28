@@ -1,0 +1,89 @@
+// Drives the built app in a browser: node work/verify-app.cjs [url] [screenshot folder]
+// Start it first with `npm run dev`. Needs Playwright.
+const { chromium } = require('playwright')
+const assert = require('node:assert/strict')
+
+const url = process.argv[2] ?? 'http://localhost:5173/'
+const shots = process.argv[3]
+
+async function main() {
+  const browser = await chromium.launch()
+  const problems = []
+  const open = async (options, address = url) => {
+    const context = await browser.newContext(options)
+    const page = await context.newPage()
+    page.on('pageerror', (error) => problems.push(error.message))
+    page.on('console', (message) => { if (message.type() === 'error') problems.push(message.text()) })
+    await page.goto(address)
+    await page.locator('h1').waitFor()
+    return page
+  }
+  const shoot = async (page, name, fullPage = true) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage }) }
+  const fits = async (page, name) => {
+    const [scroll, client] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
+    assert.ok(scroll <= client, `${name} scrolls sideways: ${scroll} > ${client}`)
+  }
+  const openFolds = (page) => page.locator('details > summary').evaluateAll((items) => items.forEach((item) => { item.parentElement.open = true }))
+
+  // Every section open, at each width and theme.
+  for (const [name, width, height, colorScheme] of [['phone', 390, 844, 'light'], ['small-phone', 360, 640, 'dark'], ['pane', 720, 900, 'light'], ['desktop', 1280, 800, 'light'], ['desktop-dark', 1280, 800, 'dark']]) {
+    const page = await open({ viewport: { width, height }, colorScheme })
+    await fits(page, name)
+    await shoot(page, name, false)
+    await openFolds(page)
+    await page.waitForTimeout(300)
+    await fits(page, `${name}, all sections open`)
+    await shoot(page, `${name}-open`)
+    await page.context().close()
+  }
+
+  // Editing changes the answer, and the page remembers it.
+  const page = await open({ viewport: { width: 1280, height: 800 } })
+  assert.match(await page.locator('h1').innerText(), /^Buying wins/)
+  await page.locator('#stay').fill('10')
+  assert.match(await page.locator('h1').innerText(), /^Renting wins/)
+  assert.match(await page.locator('.flip').innerText(), /Buying wins if you stay \d+ years or more/)
+  await page.getByLabel('Home price', { exact: true }).fill('400,000')
+  await page.getByLabel('Down payment as a percent of the price').fill('25')
+  assert.equal(await page.getByLabel('Down payment', { exact: true }).inputValue(), '100,000')
+  await openFolds(page)
+  assert.equal(await page.getByLabel('Renter starts with').inputValue(), '115,000')
+  await page.getByLabel('Refinance in year').fill('5.5')
+  await page.getByLabel('Refinance in year').press('Tab')
+  await page.reload()
+  assert.equal(await page.getByLabel('Home price', { exact: true }).inputValue(), '400,000')
+
+  // Tapping the chart sets the stay.
+  const chart = await page.locator('.stay .chart').boundingBox()
+  await page.mouse.click(chart.x + chart.width - 14, chart.y + 120)
+  assert.match(await page.locator('.stepper output').innerText(), /^40 years/)
+
+  // Save, delete, undo, and bring in a pasted setup.
+  await page.getByRole('button', { name: /^Saved/ }).click()
+  await page.getByLabel('Scenario name').fill('Test home')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('button', { name: 'Delete Test home' }).click()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await page.getByRole('button', { name: 'Open Test home' }).waitFor()
+  await shoot(page, 'saved', false)
+  await page.getByText('Move to another device').click()
+  await page.getByLabel('Paste a copied setup').fill('nonsense')
+  await page.getByRole('button', { name: 'Open pasted setup' }).click()
+  await page.getByRole('alert').waitFor()
+  await page.getByLabel('Paste a copied setup').fill('{"homePrice":900000,"downPayment":180000,"horizonYears":7,"mortgageTermYears":30}')
+  await page.getByRole('button', { name: 'Open pasted setup' }).click()
+  assert.equal(await page.getByLabel('Home price', { exact: true }).inputValue(), '900,000')
+  assert.match(await page.locator('.stepper output').innerText(), /^7 years/)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  assert.equal(await page.getByLabel('Home price', { exact: true }).inputValue(), '400,000')
+
+  // A broken link still opens the page.
+  const broken = await open({}, `${url}#eyJob3Jpem9uWWVhcnMiOjEwMDAwMDAwMH0=`)
+  await broken.getByText('That link didn’t work').waitFor()
+
+  assert.deepEqual(problems, [])
+  console.log('All interface checks passed.')
+  await browser.close()
+}
+
+main().catch((error) => { console.error(error); process.exit(1) })
