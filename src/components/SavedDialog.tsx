@@ -3,6 +3,7 @@ import { ChevronDown, Trash2, X } from 'lucide-react'
 import { calculateScenario, type CalculatorInputs } from '../lib/calculator'
 import { EXAMPLES } from '../lib/fieldSpecs'
 import { compactMoney, labelMoney, leadPercent } from '../lib/format'
+import type { Preset } from '../lib/presets'
 import { encodeLink, parseScenario, withVisibleInitialInvestment, type SavedScenario } from '../lib/scenario'
 
 /** Inside another page (such as an artifact) links to this address and downloads don't work. */
@@ -20,10 +21,12 @@ function Outcome({ inputs }: { inputs: CalculatorInputs }) {
   )
 }
 
-export default function SavedDialog({ open, inputs, saved, onClose, onSave, onDelete, onLoad, onCopy, notice }: {
+export default function SavedDialog({ open, inputs, saved, presets, onPreset, onClose, onSave, onDelete, onLoad, onCopy, notice }: {
   open: boolean
   inputs: CalculatorInputs
   saved: SavedScenario[]
+  presets: Preset[]
+  onPreset: (preset: Preset) => void
   onClose: () => void
   onSave: (name: string) => void
   onDelete: (scenario: SavedScenario) => void
@@ -77,6 +80,12 @@ export default function SavedDialog({ open, inputs, saved, onClose, onSave, onDe
 
           <ul>
             <li className="current"><span><strong>On screen now</strong><Outcome inputs={inputs} /></span></li>
+            {presets.map((preset) => (
+              <li key={`preset-${preset.name}`}>
+                <span><strong>{preset.name}</strong><Outcome inputs={preset.inputs} />{preset.note && <small className="note">{preset.note}</small>}</span>
+                <button type="button" className="button" aria-label={`Open ${preset.name}`} onClick={() => onPreset(preset)}>Open</button>
+              </li>
+            ))}
             {saved.map((scenario) => (
               <li key={scenario.id}>
                 <span><strong>{scenario.name}</strong><Outcome inputs={scenario.inputs} /></span>

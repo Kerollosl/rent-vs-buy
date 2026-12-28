@@ -73,6 +73,29 @@ async function main() {
   assert.equal(tops[0] < tops[1] ? 'Buy' : 'Rent', winner)
   assert.match(await page.locator('h1').innerText(), new RegExp(`^${winner}ing wins`))
 
+  // The monthly difference on the tab panel is the one in the monthly section.
+  const saved = (await page.locator('.invests b').innerText()).trim()
+  assert.ok((await page.locator('.monthly .lead-line').innerText()).includes(`${saved} less a month`))
+
+  // Setups that ship with a copy of the page show at the top and in Saved, and leaving your own edits can be undone.
+  const setups = await browser.newContext({ viewport: { width: 360, height: 640 } })
+  await setups.addInitScript(() => {
+    const inputs = { homePrice: 300000, downPayment: 60000, horizonYears: 8 }
+    window.rentVsBuyPresets = [{ name: 'Sample one', inputs, takeHome: 6000 }, { name: 'Sample two', inputs: { ...inputs, homePrice: 600000 }, takeHome: 9000 }]
+  })
+  const own = await setups.newPage()
+  await own.goto(url)
+  await own.locator('.stage.ready').waitFor()
+  await fits(own, 'setups')
+  await own.getByRole('button', { name: 'Sample two', exact: true }).click()
+  assert.equal(await own.getByLabel('Home price', { exact: true }).inputValue(), '600,000')
+  assert.equal(await own.locator('.toast').count(), 0)
+  assert.match(await own.locator('.month-total').first().innerText(), /% of take-home pay/)
+  await own.getByLabel('Home price', { exact: true }).fill('650,000')
+  await own.getByRole('button', { name: 'Sample one', exact: true }).click()
+  await own.getByRole('button', { name: 'Undo' }).click()
+  assert.equal(await own.getByLabel('Home price', { exact: true }).inputValue(), '650,000')
+
   // Without WebGL the same totals show as two bars.
   const flatContext = await browser.newContext()
   await flatContext.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null })

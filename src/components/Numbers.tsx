@@ -2,8 +2,9 @@ import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 
 import { ChevronDown } from 'lucide-react'
 import type { CalculatorInputs } from '../lib/calculator'
 import { FIELD_GROUPS, type FieldGroup, type FieldSpec, type MainField } from '../lib/fieldSpecs'
-import { formatPercent, labelMoney, money } from '../lib/format'
+import { formatPercent, money } from '../lib/format'
 import { downPaymentOf, renterCashIsLinked, upfrontCash } from '../lib/scenario'
+import type { MonthlyCosts } from '../lib/planning'
 import NumberInput from './NumberInput'
 
 type Change = (key: keyof CalculatorInputs, value: number | undefined) => void
@@ -115,14 +116,14 @@ function LoanTerm({ inputs, onChange }: { inputs: CalculatorInputs; onChange: Ch
   )
 }
 
-/** The one setting that sums a group up, shown on its tab. */
-const gist = (id: FieldGroup['id'], inputs: CalculatorInputs) => ({
-  buy: `${labelMoney.format(inputs.homePrice)} home`,
-  rent: `${money.format(inputs.initialMonthlyRent)}/mo`,
+/** What sums a group up, shown on its tab: the first-year cost of each side, so mortgage and rent sit next to each other. */
+const gist = (id: FieldGroup['id'], inputs: CalculatorInputs, firstYear: MonthlyCosts) => ({
+  buy: `${money.format(firstYear.buyTotal)}/mo`,
+  rent: `${money.format(firstYear.rentTotal)}/mo`,
   both: `${formatPercent(inputs.stockReturnRate).replace('.0%', '%')} stocks`,
 })[id]
 
-export default function Numbers({ inputs, onChange, onReset }: { inputs: CalculatorInputs; onChange: Change; onReset: () => void }) {
+export default function Numbers({ inputs, firstYear, onChange, onReset }: { inputs: CalculatorInputs; firstYear: MonthlyCosts; onChange: Change; onReset: () => void }) {
   const [open, setOpen] = useState<FieldGroup['id']>('buy')
   const tabs = useRef<HTMLDivElement>(null)
   const id = useId()
@@ -161,10 +162,11 @@ export default function Numbers({ inputs, onChange, onReset }: { inputs: Calcula
             key={group.id} type="button" role="tab" className={group.id} id={`${id}-${group.id}`} aria-controls={`${id}-${group.id}-panel`}
             aria-selected={group.id === open} tabIndex={group.id === open ? 0 : -1} onClick={() => setOpen(group.id)}
           >
-            <b>{group.title}</b><small>{gist(group.id, inputs)}</small>
+            <b>{group.title}</b><small>{gist(group.id, inputs, firstYear)}</small>
           </button>
         ))}
       </div>
+      {firstYear.investor && <p className="invests">The {firstYear.investor === 'rent' ? 'renter' : 'buyer'} saves <b>{money.format(firstYear.invested)}</b> a month and invests it.</p>}
       {FIELD_GROUPS.map((group) => (
         <div key={group.id} role="tabpanel" id={`${id}-${group.id}-panel`} aria-labelledby={`${id}-${group.id}`} hidden={group.id !== open}>
           <div className="main-fields">{group.main.map(control)}</div>

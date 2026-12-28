@@ -3,6 +3,7 @@ import { Bookmark, ChevronDown } from 'lucide-react'
 import Budget, { EMPTY_BUDGET } from './components/Budget'
 import FlipMap from './components/FlipMap'
 import MoneyStage from './components/MoneyStage'
+import Monthly from './components/Monthly'
 import Numbers from './components/Numbers'
 import OverTime from './components/OverTime'
 import SavedDialog, { framed } from './components/SavedDialog'
@@ -10,7 +11,8 @@ import Tipping from './components/Tipping'
 import { BASELINE_INPUTS, calculateScenario, type CalculatorInputs, type YearResult } from './lib/calculator'
 import { compactMoney, leadPercent, money } from './lib/format'
 import { CLOSE_CALL, deriveInsight, stayOutlook, staySentence, verdict } from './lib/insights'
-import { planBudget, presentValue, type HouseholdBudget } from './lib/planning'
+import { monthlyCosts, planBudget, presentValue, type HouseholdBudget } from './lib/planning'
+import { isPreset, readPresets, type Preset } from './lib/presets'
 import {
   decodeLink, editInputs, MAX_STAY, readCurrent, readSaved, upfrontCash, withVisibleInitialInvestment, writeCurrent, writeSaved, type SavedScenario,
 } from './lib/scenario'
@@ -39,10 +41,12 @@ function download(filename: string, text: string) {
   URL.revokeObjectURL(url)
 }
 
+const PRESETS = readPresets(window.rentVsBuyPresets)
+
 function startingInputs(): { inputs: CalculatorInputs; badLink: boolean } {
   const hash = framed ? '' : window.location.hash.slice(1)
   const linked = hash ? decodeLink(hash) : null
-  return { inputs: linked ?? readCurrent() ?? withVisibleInitialInvestment({ ...BASELINE_INPUTS }), badLink: Boolean(hash) && !linked }
+  return { inputs: linked ?? readCurrent() ?? PRESETS[0]?.inputs ?? withVisibleInitialInvestment({ ...BASELINE_INPUTS }), badLink: Boolean(hash) && !linked }
 }
 
 /** A closed section whose contents are only calculated once it is opened. */
@@ -59,7 +63,7 @@ function Fold({ title, children }: { title: string; children: () => ReactNode })
 export default function App({ initialBudget = EMPTY_BUDGET }: { initialBudget?: HouseholdBudget }) {
   const [start] = useState(startingInputs)
   const [inputs, setInputs] = useState(start.inputs)
-  const [budget, setBudget] = useState(initialBudget)
+  const [budget, setBudget] = useState(() => (initialBudget.takeHome ? initialBudget : { ...initialBudget, takeHome: PRESETS.find((preset) => isPreset(preset, start.inputs))?.takeHome ?? 0 }))
   const [saved, setSaved] = useState<SavedScenario[]>(readSaved)
   const [savedOpen, setSavedOpen] = useState(false)
   const [toast, setToast] = useState<Toast | null>(start.badLink ? { message: 'That link didn’t work, so your last numbers are shown.' } : null)
@@ -80,8 +84,7 @@ export default function App({ initialBudget = EMPTY_BUDGET }: { initialBudget?: 
   const headline = verdict(insight)
   const gap = useAnimatedNumber(insight.gap, 240)
   const percent = leadPercent(Math.max(final.ownerNetWorth, final.renterNetWorth), Math.min(final.ownerNetWorth, final.renterNetWorth))
-  const monthly = planBudget(result, EMPTY_BUDGET)
-  const monthlyGap = monthly.ownerHousing - monthly.renterHousing
+  const { cashNeeded } = planBudget(result, EMPTY_BUDGET)
 
   useEffect(() => writeCurrent(inputs), [inputs])
 
@@ -108,6 +111,16 @@ export default function App({ initialBudget = EMPTY_BUDGET }: { initialBudget?: 
     setInputs(next)
     setSavedOpen(false)
     setToast({ message, undo: () => { setInputs(before); setToast(null) } })
+  }
+
+  const loadPreset = (preset: Preset) => {
+    const before = { inputs, budget }
+    setInputs(preset.inputs)
+    setBudget({ ...budget, takeHome: preset.takeHome })
+    setSavedOpen(false)
+    // Moving between setups needs no undo. Leaving your own edits does.
+    if (PRESETS.some((known) => isPreset(known, before.inputs))) return
+    setToast({ message: `${preset.name} opened`, undo: () => { setInputs(before.inputs); setBudget(before.budget); setToast(null) } })
   }
 
   const store = (next: SavedScenario[], message: Toast) => {
@@ -145,10 +158,15 @@ export default function App({ initialBudget = EMPTY_BUDGET }: { initialBudget?: 
       <section className="hero" ref={heroRef} aria-labelledby="verdict">
         <MoneyStage
           years={projection} stay={stay} winner={winner} onStay={setStay}
-          side={<Numbers inputs={inputs} onChange={change} onReset={() => load(withVisibleInitialInvestment({ ...BASELINE_INPUTS, horizonYears: stay }), 'Numbers reset')} />}
+          side={<Numbers inputs={inputs} firstYear={monthlyCosts(projection[1])} onChange={change} onReset={() => load(withVisibleInitialInvestment({ ...BASELINE_INPUTS, horizonYears: stay }), 'Numbers reset')} />}
         >
           <header>
-            <span>Rent vs Buy</span>
+            <span className={PRESETS.length ? 'title beside' : 'title'}>Rent vs Buy</span>
+            {PRESETS.length > 0 && (
+              <div className="presets" role="group" aria-label="Your setups">
+                {PRESETS.map((preset) => <button type="button" key={preset.name} aria-pressed={isPreset(preset, inputs)} onClick={() => loadPreset(preset)}>{preset.name}</button>)}
+              </div>
+            )}
             <button type="button" onClick={() => setSavedOpen(true)}><Bookmark size={18} aria-hidden="true" />Saved{saved.length > 0 && ` (${saved.length})`}</button>
           </header>
           <h1 id="verdict">{headline}</h1>
@@ -162,19 +180,10 @@ export default function App({ initialBudget = EMPTY_BUDGET }: { initialBudget?: 
       </section>
 
       <main className="wrap page">
-        <dl className="facts">
-          <div>
-            <dt>Monthly cost, first year</dt>
-            <dd>{money.format(monthly.ownerHousing)} <small>to buy</small></dd>
-            <dd>{money.format(monthly.renterHousing)} <small>to rent</small></dd>
-            <dd className="what">{Math.abs(monthlyGap) < 1 ? 'The same either way.' : `${monthlyGap > 0 ? 'Buying' : 'Renting'} costs ${money.format(Math.abs(monthlyGap))} more, which the ${monthlyGap > 0 ? 'renter' : 'buyer'} invests.`}</dd>
-          </div>
-          <div>
-            <dt>Cash you need to buy</dt>
-            <dd>{money.format(monthly.cashNeeded)}</dd>
-            <dd className="what">Down payment and closing costs{inputs.renovationCosts ? ', plus renovation' : ''}. {Math.abs((inputs.renterInitialInvestment ?? 0) - upfrontCash(inputs)) < 1 ? 'The renter invests this instead.' : ''}</dd>
-          </div>
-        </dl>
+        <Monthly
+          years={projection} stay={stay} takeHome={budget.takeHome}
+          upfront={`To buy you also need ${money.format(cashNeeded)} up front for the down payment and closing costs${inputs.renovationCosts ? ', plus renovation' : ''}.${Math.abs((inputs.renterInitialInvestment ?? 0) - upfrontCash(inputs)) < 1 ? ' The renter invests that on day one instead.' : ''}`}
+        />
 
         <Tipping points={points} winner={settledWinner} />
 
@@ -241,7 +250,7 @@ export default function App({ initialBudget = EMPTY_BUDGET }: { initialBudget?: 
       </main>
 
       <SavedDialog
-        open={savedOpen} inputs={inputs} saved={saved} onClose={() => setSavedOpen(false)}
+        open={savedOpen} inputs={inputs} saved={saved} presets={PRESETS} onPreset={loadPreset} onClose={() => setSavedOpen(false)}
         onSave={(name) => store([{ id: crypto.randomUUID(), name, inputs: { ...inputs }, savedAt: new Date().toISOString() }, ...saved], { message: `${name} saved` })}
         onDelete={(scenario) => {
           const before = saved

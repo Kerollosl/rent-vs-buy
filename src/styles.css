@@ -90,6 +90,12 @@ textarea.input { height: auto; }
 .words { position: absolute; inset: 0 var(--panel) auto 0; padding: 12px clamp(16px, 3vw, 40px) 0; pointer-events: none; }
 .words header { display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
 .words header button { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; margin-right: -12px; padding-inline: 12px; border: 0; border-radius: 8px; background: none; font-weight: 600; pointer-events: auto; }
+.words header { gap: 12px; }
+.words .title { white-space: nowrap; }
+.presets { display: flex; gap: 6px; margin-inline: 8px auto; }
+.words .presets button { min-height: 40px; margin: 0; padding-inline: 14px; border: 1px solid rgb(255 255 255 / 0.55); border-radius: 22px; background: none; font-size: 15px; font-weight: 600; white-space: nowrap; pointer-events: auto; }
+.words .presets button[aria-pressed="true"] { border-color: #ffffff; color: #111114; background: #ffffff; }
+.saved .note { display: block; margin-top: 4px; color: var(--soft); font-size: 13px; line-height: 1.35; }
 .words h1 { font-size: clamp(36px, 4vw, 52px); font-weight: 800; line-height: 1; letter-spacing: -0.035em; text-wrap: balance; }
 .words .gap { margin-top: 10px; font-size: 18px; line-height: 1.35; }
 .words .flip { font-size: 18px; line-height: 1.35; font-weight: 700; }
@@ -137,8 +143,8 @@ textarea.input { height: auto; }
 .mini span { white-space: nowrap; }
 
 /* Page */
-.page { display: grid; grid-template: "facts" "tipping" "more" / minmax(0, 1fr); gap: 48px clamp(28px, 5vw, 72px); padding-block: 40px 80px; max-width: 1000px; }
-.facts { grid-area: facts; }
+.page { display: grid; grid-template: "monthly" "tipping" "more" / minmax(0, 1fr); gap: 48px clamp(28px, 5vw, 72px); padding-block: 40px 80px; max-width: 1000px; }
+.monthly { grid-area: monthly; }
 .tipping { grid-area: tipping; }
 .more { grid-area: more; }
 .numbers { padding: 10px 18px 16px; }
@@ -185,12 +191,25 @@ summary svg { flex: none; transition: transform 160ms; }
 details[open] > summary svg { transform: rotate(180deg); }
 .group > div { padding-bottom: 14px; }
 
-/* Two plain facts */
-.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 24px clamp(24px, 4vw, 48px); }
-.facts dt { font-weight: 600; }
-.facts dd:not(.what) { font-size: 26px; font-weight: 750; line-height: 1.25; letter-spacing: -0.02em; }
-.facts dd small { font-size: 16px; font-weight: 500; letter-spacing: 0; }
-.facts .what { margin-top: 6px; text-wrap: pretty; }
+/* Mortgage against rent */
+.monthly .lead-line { margin-block: 6px 14px; font-size: 18px; text-wrap: pretty; }
+.month-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 24px clamp(24px, 4vw, 48px); align-items: start; margin-top: 18px; }
+.month-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.month-total h3 { flex-basis: 100%; }
+.month-total b { font-size: 28px; font-weight: 750; line-height: 1.2; letter-spacing: -0.02em; }
+.month-total span { color: var(--soft); }
+.month-bar { display: flex; height: 18px; gap: 2px; margin-block: 8px 6px; }
+.month-bar i { border-radius: 0 4px 4px 0; }
+.month-bar em { border: 2px dashed; border-left: 0; border-radius: 0 4px 4px 0; }
+.month-bar.buy i { background: var(--buy-block); }
+.month-bar.rent i { background: var(--rent-block); }
+.month-bar.buy em { border-color: var(--buy); }
+.month-bar.rent em { border-color: var(--rent); }
+.ledger .invested { font-weight: 700; }
+.ledger .invested dd { font-weight: 700; }
+.month-over { margin-top: 28px; }
+.month-over + .caption { margin-bottom: 10px; }
+.invests { margin: 2px 0 4px; font-size: 14px; line-height: 1.35; }
 
 /* What would change the answer */
 .tipping header p { margin-top: 6px; color: var(--soft); }
@@ -303,6 +322,11 @@ tr.chosen > * { color: var(--bg); background: var(--ink); }
 @media (max-width: 640px) {
   h2 { font-size: 23px; }
   .words h1 { font-size: 32px; }
+  .words .title.beside { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .presets { margin-inline: 0 auto; }
+  .words .presets button { padding-inline: 12px; }
+  .words header:has(.presets) { padding-block: 4px 8px; }
+  .month-sides { grid-template-columns: minmax(0, 1fr); }
   .words .flip { display: none; }
   .tag { padding: 3px 9px 4px; }
   .tag dt, .tag dd.lead { font-size: 13px; line-height: 1.1; }

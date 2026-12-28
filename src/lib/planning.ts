@@ -1,4 +1,4 @@
-import type { CalculationResult } from './calculator'
+import type { CalculationResult, YearResult } from './calculator'
 
 export interface HouseholdBudget {
   takeHome: number
@@ -35,4 +35,35 @@ export function planBudget(result: CalculationResult, budget: HouseholdBudget) {
 export function presentValue(amount: number, years: number, inflation: number) {
   if (!Number.isFinite(amount) || !Number.isFinite(years) || years < 0 || !Number.isFinite(inflation) || inflation <= -1) throw new RangeError('Invalid purchasing-power inputs')
   return amount / Math.pow(1 + inflation, years)
+}
+
+export interface MonthlyCosts {
+  /** Named bills a buyer pays, as an average month of the year. Tax savings are negative. */
+  buy: [label: string, amount: number][]
+  rent: [label: string, amount: number][]
+  buyTotal: number
+  rentTotal: number
+  /** Who pays less that year, and so invests the difference. */
+  investor: 'buy' | 'rent' | null
+  invested: number
+}
+
+/** What each side pays in an average month of one year. The totals are the ones the projection invests from. */
+export function monthlyCosts(year: YearResult): MonthlyCosts {
+  const month = (amount: number) => amount / 12
+  const buyTotal = month(year.ownerHousingCost)
+  const rentTotal = month(year.renterHousingCost)
+  const gap = buyTotal - rentTotal
+  const bills = (items: [string, number][]) => items.filter(([, amount], index) => index === 0 || Math.abs(amount) >= 0.5)
+  return {
+    buy: bills([
+      ['Mortgage payment', month(year.mortgagePayments)], ['Property tax', month(year.propertyTaxes)], ['HOA or condo fee', month(year.hoa)], ['Maintenance', month(year.maintenance)],
+      ['Home insurance', month(year.homeownersInsurance)], ['PMI', month(year.pmi)], ['Renovation and improvements', month(year.renovationCosts)], ['Tax savings', 0 - month(year.ownerTaxBenefits)],
+    ]),
+    rent: bills([['Rent', month(year.rent)], ['Renters insurance', rentTotal - month(year.rent)]]),
+    buyTotal,
+    rentTotal,
+    investor: Math.abs(gap) < 0.5 ? null : gap > 0 ? 'rent' : 'buy',
+    invested: Math.abs(gap),
+  }
 }
