@@ -233,7 +233,7 @@ tr.chosen > * { color: var(--bg); background: var(--ink); }
 .saved > div { padding: 20px 24px 24px; }
 .saved header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .saved header .icon-button { margin-right: -12px; }
-.saved form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.saved .save { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .saved ul { margin-block: 8px; }
 .saved li { display: flex; align-items: center; gap: 4px; padding-block: 12px; border-bottom: 1px solid var(--line); }
 .saved li:last-child { border-bottom: 0; }
