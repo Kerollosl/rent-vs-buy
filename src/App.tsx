@@ -8,7 +8,7 @@ import OverTime from './components/OverTime'
 import SavedDialog, { framed } from './components/SavedDialog'
 import Tipping from './components/Tipping'
 import { BASELINE_INPUTS, calculateScenario, type CalculatorInputs, type YearResult } from './lib/calculator'
-import { compactMoney, money } from './lib/format'
+import { compactMoney, leadPercent, money } from './lib/format'
 import { CLOSE_CALL, deriveInsight, stayOutlook, staySentence, verdict } from './lib/insights'
 import { planBudget, presentValue, type HouseholdBudget } from './lib/planning'
 import {
@@ -79,6 +79,7 @@ export default function App({ initialBudget = EMPTY_BUDGET }: { initialBudget?: 
   const { winner } = insight
   const headline = verdict(insight)
   const gap = useAnimatedNumber(insight.gap, 240)
+  const percent = leadPercent(Math.max(final.ownerNetWorth, final.renterNetWorth), Math.min(final.ownerNetWorth, final.renterNetWorth))
   const monthly = planBudget(result, EMPTY_BUDGET)
   const monthlyGap = monthly.ownerHousing - monthly.renterHousing
 
@@ -138,7 +139,7 @@ export default function App({ initialBudget = EMPTY_BUDGET }: { initialBudget?: 
   return (
     <>
       <div className={`mini ${winner} ${heroVisible ? '' : 'shown'}`} aria-hidden="true">
-        <b>{headline}</b><span>{winner === 'tie' ? '' : `+${compactMoney.format(insight.gap)} · `}{stay} {stay === 1 ? 'yr' : 'yrs'}</span>
+        <b>{headline}</b><span>{winner === 'tie' ? '' : `+${compactMoney.format(insight.gap)}${percent ? ` (${percent})` : ''} · `}{stay} {stay === 1 ? 'yr' : 'yrs'}</span>
       </div>
 
       <section className="hero" ref={heroRef} aria-labelledby="verdict">
@@ -154,7 +155,7 @@ export default function App({ initialBudget = EMPTY_BUDGET }: { initialBudget?: 
           <p className="gap">
             {winner === 'tie'
               ? <>Both leave you with the same amount after {stay} {stay === 1 ? 'year' : 'years'}.</>
-              : <><b>{money.format(gap)}</b> more after {stay} {stay === 1 ? 'year' : 'years'}<span className="today">, or about {compactMoney.format(presentValue(insight.gap, stay, inputs.inflationRate ?? 0))} in today’s money</span>.</>}
+              : <><b>{money.format(gap)}{percent && ` (${percent})`}</b> more after {stay} {stay === 1 ? 'year' : 'years'}<span className="today">, or about {compactMoney.format(presentValue(insight.gap, stay, inputs.inflationRate ?? 0))} in today’s money</span>.</>}
           </p>
           <p className="flip">{staySentence(winner, outlook, MAX_STAY)}</p>
         </MoneyStage>

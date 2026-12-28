@@ -34,3 +34,11 @@ export const labelMoney = new Intl.NumberFormat('en-US', {
 export function axisMoney(value: number): string {
   return value === 0 ? '$0' : axisCompact.format(value)
 }
+
+/** How much more the side ahead has than the side behind: "4.8%", "132%". Null when the side behind has nothing to compare with. */
+export function leadPercent(ahead: number, behind: number): string | null {
+  if (behind <= 0 || ahead <= behind) return null
+  const share = (ahead / behind - 1) * 100
+  if (share < 0.05) return 'under 0.1%'
+  return `${share.toLocaleString('en-US', { maximumFractionDigits: share < 9.95 ? 1 : 0 })}%`
+}

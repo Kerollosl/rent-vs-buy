@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, Trash2, X } from 'lucide-react'
 import { calculateScenario, type CalculatorInputs } from '../lib/calculator'
 import { EXAMPLES } from '../lib/fieldSpecs'
-import { compactMoney, labelMoney } from '../lib/format'
+import { compactMoney, labelMoney, leadPercent } from '../lib/format'
 import { encodeLink, parseScenario, withVisibleInitialInvestment, type SavedScenario } from '../lib/scenario'
 
 /** Inside another page (such as an artifact) links to this address and downloads don't work. */
@@ -11,9 +11,10 @@ export const framed = window.self !== window.top
 function Outcome({ inputs }: { inputs: CalculatorInputs }) {
   const { summary, years } = calculateScenario(inputs)
   const final = years.at(-1)!
+  const percent = leadPercent(Math.max(final.ownerNetWorth, final.renterNetWorth), Math.min(final.ownerNetWorth, final.renterNetWorth))
   return (
     <span className="outcome">
-      <b className={summary.winner}>{summary.winner === 'tie' ? 'Even' : `${summary.winner === 'buy' ? 'Buying' : 'Renting'} +${compactMoney.format(summary.advantage)}`}</b>
+      <b className={summary.winner}>{summary.winner === 'tie' ? 'Even' : `${summary.winner === 'buy' ? 'Buying' : 'Renting'} +${compactMoney.format(summary.advantage)}${percent ? ` (${percent})` : ''}`}</b>
       <small>{inputs.horizonYears} {inputs.horizonYears === 1 ? 'year' : 'years'} · {labelMoney.format(inputs.homePrice)} home · ends with {labelMoney.format(Math.max(final.ownerNetWorth, final.renterNetWorth))}</small>
     </span>
   )
