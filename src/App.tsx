@@ -2,10 +2,10 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode 
 import { Bookmark, ChevronDown } from 'lucide-react'
 import Budget, { EMPTY_BUDGET } from './components/Budget'
 import FlipMap from './components/FlipMap'
+import MoneyStage from './components/MoneyStage'
 import Numbers from './components/Numbers'
 import OverTime from './components/OverTime'
 import SavedDialog, { framed } from './components/SavedDialog'
-import StayChart from './components/StayChart'
 import Tipping from './components/Tipping'
 import { BASELINE_INPUTS, calculateScenario, type CalculatorInputs, type YearResult } from './lib/calculator'
 import { compactMoney, money } from './lib/format'
@@ -81,7 +81,6 @@ export default function App({ initialBudget = EMPTY_BUDGET }: { initialBudget?: 
   const gap = useAnimatedNumber(insight.gap, 240)
   const monthly = planBudget(result, EMPTY_BUDGET)
   const monthlyGap = monthly.ownerHousing - monthly.renterHousing
-  const largest = Math.max(final.ownerNetWorth, final.renterNetWorth, 1)
 
   useEffect(() => writeCurrent(inputs), [inputs])
 
@@ -142,39 +141,26 @@ export default function App({ initialBudget = EMPTY_BUDGET }: { initialBudget?: 
         <b>{headline}</b><span>{winner === 'tie' ? '' : `+${compactMoney.format(insight.gap)} · `}{stay} {stay === 1 ? 'yr' : 'yrs'}</span>
       </div>
 
-      <section className={`hero ${winner}`} ref={heroRef} aria-labelledby="verdict">
-        <div className="wrap">
+      <section className="hero" ref={heroRef} aria-labelledby="verdict">
+        <MoneyStage
+          years={projection} stay={stay} winner={winner} onStay={setStay}
+          side={<Numbers inputs={inputs} onChange={change} onReset={() => load(withVisibleInitialInvestment({ ...BASELINE_INPUTS, horizonYears: stay }), 'Numbers reset')} />}
+        >
           <header>
             <span>Rent vs Buy</span>
             <button type="button" onClick={() => setSavedOpen(true)}><Bookmark size={18} aria-hidden="true" />Saved{saved.length > 0 && ` (${saved.length})`}</button>
           </header>
-          <div className="answer">
-            <h1 id="verdict">{headline}</h1>
-            <p className="gap">
-              {winner === 'tie'
-                ? <>Both leave you with the same amount after {stay} {stay === 1 ? 'year' : 'years'}.</>
-                : <><b>{money.format(gap)}</b> more after {stay} {stay === 1 ? 'year' : 'years'}, or about {compactMoney.format(presentValue(insight.gap, stay, inputs.inflationRate ?? 0))} in today’s money.</>}
-            </p>
-            <p className="flip">{staySentence(winner, outlook, MAX_STAY)}</p>
-          </div>
-          <dl className="totals">
-            {([['buy', 'If you buy', final.ownerNetWorth, 'Home equity after selling, plus investments'], ['rent', 'If you rent', final.renterNetWorth, 'Investments']] as const).map(([side, label, value, note]) => (
-              <div key={side} className={winner === side ? 'ahead' : ''}>
-                <dt>{label}</dt>
-                <dd>{money.format(value)}</dd>
-                <dd className="bar" aria-hidden="true"><i style={{ width: `${Math.max(0, value / largest) * 100}%` }} /></dd>
-                <dd className="what">{note}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+          <h1 id="verdict">{headline}</h1>
+          <p className="gap">
+            {winner === 'tie'
+              ? <>Both leave you with the same amount after {stay} {stay === 1 ? 'year' : 'years'}.</>
+              : <><b>{money.format(gap)}</b> more after {stay} {stay === 1 ? 'year' : 'years'}<span className="today">, or about {compactMoney.format(presentValue(insight.gap, stay, inputs.inflationRate ?? 0))} in today’s money</span>.</>}
+          </p>
+          <p className="flip">{staySentence(winner, outlook, MAX_STAY)}</p>
+        </MoneyStage>
       </section>
 
       <main className="wrap page">
-        <StayChart years={projection} stay={stay} outlook={outlook} onStay={setStay} />
-
-        <Numbers inputs={inputs} onChange={change} onReset={() => load(withVisibleInitialInvestment({ ...BASELINE_INPUTS, horizonYears: stay }), 'Numbers reset')} />
-
         <dl className="facts">
           <div>
             <dt>Monthly cost, first year</dt>
