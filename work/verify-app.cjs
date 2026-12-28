@@ -57,6 +57,8 @@ async function main() {
   await page.getByRole('tab', { name: 'Buy' }).press('ArrowRight')
   assert.equal(await page.getByLabel('Starting investment').inputValue(), '115,000')
   await page.getByRole('tab', { name: 'Buy' }).click()
+  await page.getByLabel('Rent from roommates').fill('800')
+  assert.match(await page.locator('.monthly').innerText(), /Rent from roommates\s+-\$800/)
   await page.getByLabel('Refinance in year').fill('5.5')
   await page.getByLabel('Refinance in year').press('Tab')
   await page.reload()

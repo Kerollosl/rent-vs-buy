@@ -42,7 +42,7 @@ describe('household planning', () => {
 })
 
 describe('monthly costs', () => {
-  const inputs = { ...BASELINE_INPUTS, horizonYears: 40, hoaMonthly: 300, pmiAnnual: 1200, downPayment: 25000, renovationCosts: 6000, mortgageInterestTaxBenefitRate: 0.15, propertyTaxBenefitRate: 0.15 }
+  const inputs = { ...BASELINE_INPUTS, horizonYears: 40, hoaMonthly: 300, pmiAnnual: 1200, downPayment: 25000, renovationCosts: 6000, mortgageInterestTaxBenefitRate: 0.15, propertyTaxBenefitRate: 0.15, roomRentMonthly: 400 }
   const { years } = calculateScenario(inputs)
 
   it('lists bills that add up to each total in every year', () => {

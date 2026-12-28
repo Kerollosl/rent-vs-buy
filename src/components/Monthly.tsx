@@ -23,7 +23,7 @@ export default function Monthly({ years, stay, takeHome, upfront }: {
   const year = choices.includes(picked) ? picked : 1
   const costs = monthlyCosts(years[year])
   const { investor, invested } = costs
-  const most = Math.max(costs.buyTotal, costs.rentTotal, 1)
+  const most = Math.max(costs.buyTotal, costs.rentTotal, invested, 1)
   const modeled = years.slice(1).map(monthlyCosts)
   const first = modeled[0].investor
   const swap = modeled.findIndex((month) => month.investor !== null && month.investor !== first) + 1

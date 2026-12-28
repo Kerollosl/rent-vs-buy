@@ -58,7 +58,7 @@ export function monthlyCosts(year: YearResult): MonthlyCosts {
   return {
     buy: bills([
       ['Mortgage payment', month(year.mortgagePayments)], ['Property tax', month(year.propertyTaxes)], ['HOA or condo fee', month(year.hoa)], ['Maintenance', month(year.maintenance)],
-      ['Home insurance', month(year.homeownersInsurance)], ['PMI', month(year.pmi)], ['Renovation and improvements', month(year.renovationCosts)], ['Tax savings', 0 - month(year.ownerTaxBenefits)],
+      ['Home insurance', month(year.homeownersInsurance)], ['PMI', month(year.pmi)], ['Renovation and improvements', month(year.renovationCosts)], ['Tax savings', 0 - month(year.ownerTaxBenefits)], ['Rent from roommates', 0 - month(year.roomRent)],
     ]),
     rent: bills([['Rent', month(year.rent)], ['Renters insurance', rentTotal - month(year.rent)]]),
     buyTotal,

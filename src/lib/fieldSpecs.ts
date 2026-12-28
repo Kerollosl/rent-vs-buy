@@ -50,6 +50,7 @@ export const FIELD_GROUPS: FieldGroup[] = [
       percent('propertyTaxRate', 'Property tax', 0.04, 0.0005, 'Of home value, yearly.'),
       'maintenance',
       money('hoaMonthly', 'HOA', 3000, 25, 'Per month.'),
+      money('roomRentMonthly', 'Rent from roommates', 10000, 50, 'Per month, after tax and empty months. Grows with rent.'),
     ],
     fine: [
       money('homeownersInsuranceAnnual', 'Home insurance', 20000, 100, 'Per year.'),
@@ -67,7 +68,7 @@ export const FIELD_GROUPS: FieldGroup[] = [
       percent('homeCapitalGainsTaxRate', 'Tax on home gains', 0.5, 0.01, 'When you sell, above the tax-free amount.'),
       money('capitalGainsExclusion', 'Tax-free home gain', 1000000, 10000),
       percent('mortgageInterestTaxBenefitRate', 'Mortgage interest tax back', 0.5, 0.01, 'Share of interest you get back.'),
-      percent('propertyTaxBenefitRate', 'Property tax back', 0.5, 0.01, 'Share of property tax you get back.'),
+      percent('propertyTaxBenefitRate', 'Property tax back', 0.5, 0.01, 'Share of property tax you get back, until the loan is paid off.'),
     ],
   },
   {

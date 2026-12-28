@@ -167,7 +167,7 @@ export default function App({ initialBudget = EMPTY_BUDGET }: { initialBudget?: 
                 {PRESETS.map((preset) => <button type="button" key={preset.name} aria-pressed={isPreset(preset, inputs)} onClick={() => loadPreset(preset)}>{preset.name}</button>)}
               </div>
             )}
-            <button type="button" onClick={() => setSavedOpen(true)}><Bookmark size={18} aria-hidden="true" />Saved{saved.length > 0 && ` (${saved.length})`}</button>
+            <button type="button" onClick={() => setSavedOpen(true)}><Bookmark size={18} aria-hidden="true" /><span>Saved{saved.length > 0 && ` (${saved.length})`}</span></button>
           </header>
           <h1 id="verdict">{headline}</h1>
           <p className="gap">
