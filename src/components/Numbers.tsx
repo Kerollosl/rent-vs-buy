@@ -1,0 +1,147 @@
+import { useId, type CSSProperties } from 'react'
+import { ChevronDown } from 'lucide-react'
+import type { CalculatorInputs } from '../lib/calculator'
+import { FIELD_GROUPS, MAIN_FIELDS, type FieldSpec } from '../lib/fieldSpecs'
+import { downPaymentOf, renterCashIsLinked, upfrontCash } from '../lib/scenario'
+import NumberInput from './NumberInput'
+
+type Change = (key: keyof CalculatorInputs, value: number | undefined) => void
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
+const toField = (value: number, format: FieldSpec['format']) => (format === 'percent' ? Number((value * 100).toFixed(2)) : value)
+const fromField = (value: number, format: FieldSpec['format']) => (format === 'percent' ? value / 100 : format === 'number' ? Math.round(value) : value)
+
+function Unit({ prefix, suffix, children }: { prefix?: string; suffix?: string; children: React.ReactNode }) {
+  return (
+    <span className="unit">
+      {prefix && <span aria-hidden="true">{prefix}</span>}
+      {children}
+      {suffix && <span aria-hidden="true">{suffix}</span>}
+    </span>
+  )
+}
+
+function Slider({ label, value, min, max, step, onValue }: { label: string; value: number; min: number; max: number; step: number; onValue: (value: number) => void }) {
+  const share = max > min ? clamp((value - min) / (max - min), 0, 1) : 0
+  return (
+    <input
+      type="range" className="range" aria-label={`${label} slider`}
+      min={min} max={max} step={step} value={clamp(value, min, max)}
+      style={{ '--share': share } as CSSProperties}
+      onChange={(event) => onValue(Number(event.target.value))}
+    />
+  )
+}
+
+function Field({ spec, inputs, onChange, slider = false, children }: { spec: FieldSpec; inputs: CalculatorInputs; onChange: Change; slider?: boolean; children?: React.ReactNode }) {
+  const id = useId()
+  const shape = {
+    value: toField(Number(inputs[spec.key] ?? 0), spec.format),
+    min: toField(spec.min, spec.format),
+    max: toField(spec.max, spec.format),
+    step: toField(spec.step, spec.format),
+    onValue: (value: number) => onChange(spec.key, fromField(value, spec.format)),
+  }
+  return (
+    <div className="field">
+      <label htmlFor={id}>{spec.label}</label>
+      <Unit prefix={spec.format === 'currency' ? '$' : undefined} suffix={spec.format === 'percent' ? '%' : undefined}>
+        <NumberInput id={id} aria-describedby={spec.help ? `${id}-help` : undefined} {...shape} />
+      </Unit>
+      {spec.help && <small id={`${id}-help`}>{spec.help}</small>}
+      {children}
+      {slider && <Slider label={spec.label} {...shape} />}
+    </div>
+  )
+}
+
+function DownPayment({ inputs, onChange }: { inputs: CalculatorInputs; onChange: Change }) {
+  const id = useId()
+  const cash = downPaymentOf(inputs)
+  const set = (value: number) => onChange('downPayment', value)
+  return (
+    <div className="field">
+      <label htmlFor={id}>Down payment</label>
+      <span className="pair">
+        <Unit suffix="%">
+          <NumberInput
+            aria-label="Down payment as a percent of the price"
+            value={inputs.homePrice ? Number(((cash / inputs.homePrice) * 100).toFixed(1)) : 0} min={0} max={100} step={1}
+            onValue={(value) => set((inputs.homePrice * value) / 100)}
+          />
+        </Unit>
+        <Unit prefix="$"><NumberInput id={id} value={Math.round(cash)} min={0} max={inputs.homePrice} step={5000} onValue={set} /></Unit>
+      </span>
+      <Slider label="Down payment" value={cash} min={0} max={inputs.homePrice} step={5000} onValue={set} />
+    </div>
+  )
+}
+
+function Maintenance({ inputs, onChange }: { inputs: CalculatorInputs; onChange: Change }) {
+  const id = useId()
+  const fixed = inputs.maintenanceAnnual !== undefined
+  return (
+    <div className="field">
+      <label htmlFor={id}>Maintenance</label>
+      <span className="pair">
+        <select
+          className="select" aria-label="Maintenance unit" value={fixed ? 'fixed' : 'rate'}
+          onChange={(event) => onChange('maintenanceAnnual', event.target.value === 'fixed' ? Math.round(inputs.homePrice * inputs.maintenanceRate) : undefined)}
+        >
+          <option value="rate">% of value</option>
+          <option value="fixed">$ a year</option>
+        </select>
+        {fixed
+          ? <Unit prefix="$"><NumberInput id={id} value={inputs.maintenanceAnnual!} min={0} max={100000} step={500} onValue={(value) => onChange('maintenanceAnnual', value)} /></Unit>
+          : <Unit suffix="%"><NumberInput id={id} value={toField(inputs.maintenanceRate, 'percent')} min={0} max={5} step={0.1} onValue={(value) => onChange('maintenanceRate', value / 100)} /></Unit>}
+      </span>
+    </div>
+  )
+}
+
+function LoanTerm({ inputs, onChange }: { inputs: CalculatorInputs; onChange: Change }) {
+  const id = useId()
+  const terms = [...new Set([10, 15, 20, 30, 40, inputs.mortgageTermYears])].sort((a, b) => a - b)
+  return (
+    <div className="field">
+      <label htmlFor={id}>Loan length</label>
+      <select id={id} className="select" value={inputs.mortgageTermYears} onChange={(event) => onChange('mortgageTermYears', Number(event.target.value))}>
+        {terms.map((years) => <option key={years} value={years}>{years} years</option>)}
+      </select>
+    </div>
+  )
+}
+
+export default function Numbers({ inputs, onChange, onReset }: { inputs: CalculatorInputs; onChange: Change; onReset: () => void }) {
+  return (
+    <section className="numbers" id="numbers" aria-labelledby="numbers-title">
+      <header>
+        <h2 id="numbers-title">Your numbers</h2>
+        <button type="button" className="text-button" onClick={onReset}>Reset</button>
+      </header>
+      <div className="main-fields">
+        <Field spec={MAIN_FIELDS.homePrice} inputs={inputs} onChange={onChange} slider />
+        <DownPayment inputs={inputs} onChange={onChange} />
+        <Field spec={MAIN_FIELDS.mortgageInterestRate} inputs={inputs} onChange={onChange} slider />
+        <Field spec={MAIN_FIELDS.initialMonthlyRent} inputs={inputs} onChange={onChange} slider />
+      </div>
+      <h3>Fine-tune</h3>
+      {FIELD_GROUPS.map((group) => (
+        <details className="group" key={group.id}>
+          <summary>{group.title}<ChevronDown size={18} aria-hidden="true" /></summary>
+          <div>
+            {group.id === 'loan' && <LoanTerm inputs={inputs} onChange={onChange} />}
+            {group.fields.map((spec) => (
+              <Field key={spec.key} spec={spec} inputs={inputs} onChange={onChange}>
+                {spec.key === 'renterInitialInvestment' && !renterCashIsLinked(inputs) && (
+                  <button type="button" className="text-button" onClick={() => onChange('renterInitialInvestment', upfrontCash(inputs))}>Match the buyer’s up-front cash</button>
+                )}
+              </Field>
+            ))}
+            {group.id === 'owning' && <Maintenance inputs={inputs} onChange={onChange} />}
+          </div>
+        </details>
+      ))}
+    </section>
+  )
+}

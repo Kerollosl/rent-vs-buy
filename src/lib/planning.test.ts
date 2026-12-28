@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BASELINE_INPUTS, calculateScenario } from './calculator'
-import { planBudget, presentValue, stressScenarios } from './planning'
+import { planBudget, presentValue } from './planning'
 
 describe('household planning', () => {
   it('keeps renovation out of recurring housing and funds it once in cash', () => {
@@ -37,15 +37,5 @@ describe('household planning', () => {
     expect(presentValue(-121, 2, 0.1)).toBeCloseTo(-100)
     expect(presentValue(121, 0, 0.1)).toBe(121)
     expect(() => presentValue(1, 1, -1)).toThrow()
-  })
-  it('stress alternatives leave input unchanged and keep the same horizon', () => {
-    const inputs = { ...BASELINE_INPUTS, maintenanceAnnual: 4000 }
-    const before = JSON.stringify(inputs)
-    const rows = stressScenarios(inputs)
-    expect(JSON.stringify(inputs)).toBe(before)
-    expect(rows).toHaveLength(5)
-    expect(rows.every(row => row.final.year === inputs.horizonYears)).toBe(true)
-    expect(rows[1].final.homeValue).toBeLessThan(rows[0].final.homeValue)
-    expect(rows[4].final.maintenance).toBeCloseTo(rows[0].final.maintenance * 1.5)
   })
 })

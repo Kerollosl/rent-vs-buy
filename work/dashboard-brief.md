@@ -1,9 +1,9 @@
-# Dashboard surface brief
+# Interface brief
 
-- Mode: Operate. A prospective buyer or renter needs to understand which strategy produces more net worth, why, and how sensitive that answer is to assumptions.
-- Outcome: Adjust a compact default model, inspect the cash-flow-symmetric comparison immediately, then save, share, or export the scenario. The result must distinguish expense, wealth transfer, and wealth creation.
-- Direction: The Closing Table — a contemporary closing folio with cotton-paper surfaces, deep evergreen ink, rust annotations, tabbed navigation, fine rules, and a decisive comparison page. The memorable moment is the winner sentence rewriting itself as assumptions move.
-- Scope: Complete responsive single-page application with calculator controls, summary metrics, seven chart views, annual table, presets, local saved scenarios, two-scenario comparison, CSV/config export, advanced assumptions, sensitivity heatmap, and an honest Historical Backtest placeholder.
-- States and ranges: 5–40-year horizons; realistic housing, rent, and return ranges; empty saved-scenario state; local-save confirmation; invalid numeric input prevention; negative and positive net-worth differences; no-crossover state.
-- Layout: Sticky tabbed assumptions folio on desktop, collapsible sheet on mobile; verdict and paired summaries before charts; table and sensitivity follow in quieter sections. Keyboard focus and non-color line styles remain visible.
-- Constraint: React/TypeScript/Vite, local-only data, deterministic MVP calculations, no fabricated historical market data, no hidden principal-as-expense error.
+- Question: should I rent or buy, and what would change that?
+- First screen: the winner in a few words on a full-width block (blue for buying, orange for renting), the dollar lead, both totals as bars, and the length-of-stay chart with its slider.
+- One control for time. The stay slider, the chart marker and every total share the same year.
+- Four numbers stay visible: price, down payment, mortgage rate, rent. All other assumptions are grouped under Fine-tune.
+- Blue always means buying and orange always means renting, with a text label beside each. Both pairs pass color-blindness and contrast checks in light and dark.
+- Plain words, no term without its meaning, 44px touch targets, no sideways scrolling at 360px.
+- Constraint: React, TypeScript and Vite; data stays in the browser; the calculation engine is separate from the page.
