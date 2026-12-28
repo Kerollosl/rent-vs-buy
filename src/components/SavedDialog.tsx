@@ -43,6 +43,11 @@ export default function SavedDialog({ open, inputs, saved, onClose, onSave, onDe
     if (!open && dialog.open) dialog.close()
   }, [open])
 
+  const save = () => {
+    onSave(name.trim() || `Scenario ${saved.length + 1}`)
+    setName('')
+  }
+
   const bringIn = (text: string, label: string) => {
     const next = parseScenario(text)
     if (!next) { setProblem('That isn’t a Rent vs Buy setup. Copy one from this page and try again.'); return }
@@ -60,10 +65,14 @@ export default function SavedDialog({ open, inputs, saved, onClose, onSave, onDe
             <button type="button" className="icon-button" aria-label="Close" onClick={onClose}><X size={20} aria-hidden="true" /></button>
           </header>
 
-          <form onSubmit={(event) => { event.preventDefault(); onSave(name.trim() || `Scenario ${saved.length + 1}`); setName('') }}>
-            <input id="scenario-name" className="input" value={name} maxLength={100} placeholder="Name this scenario" aria-label="Scenario name" onChange={(event) => setName(event.target.value)} />
-            <button type="submit" className="button primary">Save</button>
-          </form>
+          {/* Not a form: sandboxed frames block form submission. */}
+          <div className="save">
+            <input
+              id="scenario-name" className="input" value={name} maxLength={100} placeholder="Name this scenario" aria-label="Scenario name" enterKeyHint="done"
+              onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) save() }}
+            />
+            <button type="button" className="button primary" onClick={save}>Save</button>
+          </div>
 
           <ul>
             <li className="current"><span><strong>On screen now</strong><Outcome inputs={inputs} /></span></li>

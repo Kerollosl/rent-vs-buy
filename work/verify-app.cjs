@@ -77,6 +77,17 @@ async function main() {
   await page.getByRole('button', { name: 'Undo' }).click()
   assert.equal(await page.getByLabel('Home price', { exact: true }).inputValue(), '400,000')
 
+  // Saving works in a sandboxed frame, which blocks forms, and hides what can't work there.
+  const host = await (await browser.newContext()).newPage()
+  await host.goto(url)
+  await host.evaluate((src) => { document.body.innerHTML = `<iframe sandbox="allow-scripts allow-same-origin" style="width:700px;height:700px" src="${src}"></iframe>` }, `${url}?framed`)
+  const frame = host.frameLocator('iframe')
+  await frame.getByRole('button', { name: /^Saved/ }).click()
+  await frame.getByLabel('Scenario name').fill('Framed')
+  await frame.getByRole('button', { name: 'Save', exact: true }).click()
+  await frame.getByRole('button', { name: 'Open Framed' }).waitFor({ timeout: 5000 })
+  assert.equal(await frame.getByText('Copy link').count(), 0)
+
   // A broken link still opens the page.
   const broken = await open({}, `${url}#eyJob3Jpem9uWWVhcnMiOjEwMDAwMDAwMH0=`)
   await broken.getByText('That link didn’t work').waitFor()
