@@ -9,10 +9,14 @@ const THIRD = 'var(--third)'
 
 type Line = Omit<Series, 'values'> & { key: keyof YearResult }
 
-const VIEWS: { id: string; label: string; note: string; lines: Line[] }[] = [
+const VIEWS: { id: string; label: string; note: string; signed?: boolean; lines: Line[] }[] = [
   {
     id: 'totals', label: 'Total wealth', note: 'Investments, plus the home equity you’d keep after selling.',
     lines: [{ key: 'ownerNetWorth', label: 'Buying', color: BUY }, { key: 'renterNetWorth', label: 'Renting', color: RENT, dash: true }],
+  },
+  {
+    id: 'lead', label: 'Lead', note: 'Above $0 buying is ahead. Below $0 renting is ahead.', signed: true,
+    lines: [{ key: 'netWorthDifference', label: 'Lead', color: 'var(--ink)' }],
   },
   {
     id: 'assets', label: 'What you own', note: 'Buyers build equity and invest what they save. Renters only invest.',
@@ -43,7 +47,7 @@ export default function OverTime({ years, stay }: { years: YearResult[]; stay: n
       </div>
       <p>{view.note}</p>
       <LineChart
-        height={compact ? 240 : 300} marked={stay}
+        height={compact ? 240 : 300} marked={stay} signed={view.signed}
         series={view.lines.map(({ key, ...line }) => ({ ...line, values: years.slice(1).map((year) => Number(year[key])) }))}
       />
       <p className="caption">Years from now. The line marks your {stay}-year stay.</p>

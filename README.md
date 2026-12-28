@@ -2,7 +2,9 @@
 
 Rent vs Buy says whether buying or renting a home leaves you with more money, for any stay from 1 to 40 years. Whichever side pays less for housing in a year invests the difference, so the comparison is fair.
 
-The page reads top to bottom: the answer, how it changes with the length of stay, your numbers, and what would change the answer. Everything else sits in closed sections under "Look closer".
+The page opens on a 3D model: a house and an apartment block, each standing on the money that choice leaves you with. Both buildings are equally tall and share one scale, so the taller side always has more money, and the part of its stack above the other side is colored. Drag the length of stay, or change your numbers beside it, and the stacks follow. Below are the first-year costs and what would change the answer. Everything else sits in closed sections under "Look closer".
+
+The model is built with three.js in `src/scene/moneyScene.ts`, loaded after the text. It draws only while something moves, and without WebGL the page shows two bars instead.
 
 ## Run locally
 

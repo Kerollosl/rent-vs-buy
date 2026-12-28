@@ -7,7 +7,7 @@ const url = process.argv[2] ?? 'http://localhost:5173/'
 const shots = process.argv[3]
 
 async function main() {
-  const browser = await chromium.launch()
+  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
   const problems = []
   const open = async (options, address = url) => {
     const context = await browser.newContext(options)
@@ -16,6 +16,7 @@ async function main() {
     page.on('console', (message) => { if (message.type() === 'error') problems.push(message.text()) })
     await page.goto(address)
     await page.locator('h1').waitFor()
+    await page.locator('.stage.ready').waitFor()
     return page
   }
   const shoot = async (page, name, fullPage = true) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage }) }
@@ -53,10 +54,24 @@ async function main() {
   await page.reload()
   assert.equal(await page.getByLabel('Home price', { exact: true }).inputValue(), '400,000')
 
-  // Tapping the chart sets the stay.
-  const chart = await page.locator('.stay .chart').boundingBox()
-  await page.mouse.click(chart.x + chart.width - 14, chart.y + 120)
+  // The slider track sets the stay, and the taller building belongs to the winner.
+  const track = await page.locator('#stay').boundingBox()
+  await page.mouse.click(track.x + track.width - 4, track.y + track.height / 2)
   assert.match(await page.locator('.stepper output').innerText(), /^40 years/)
+
+  await page.waitForTimeout(1500)
+  const tops = await page.locator('.tag').evaluateAll((tags) => tags.map((tag) => tag.getBoundingClientRect().bottom))
+  const winner = await page.locator('.tag.ahead dt').innerText()
+  assert.equal(tops[0] < tops[1] ? 'Buy' : 'Rent', winner)
+  assert.match(await page.locator('h1').innerText(), new RegExp(`^${winner}ing wins`))
+
+  // Without WebGL the same totals show as two bars.
+  const flatContext = await browser.newContext()
+  await flatContext.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null })
+  const flat = await flatContext.newPage()
+  await flat.goto(url)
+  await flat.locator('.stage.flat .tag.ahead').waitFor()
+  await shoot(flat, 'no-webgl', false)
 
   // Save, delete, undo, and bring in a pasted setup.
   await page.getByRole('button', { name: /^Saved/ }).click()
