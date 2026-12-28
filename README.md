@@ -33,7 +33,9 @@ The calculation suite covers fixed-rate amortization, principal-versus-expense a
 - The renter begins with the cash otherwise used for the down payment and buyer closing costs unless that initial investment is overridden.
 - Home appreciation posts annually. Monthly base investment contributions compound monthly; annual base contributions and cash-flow-difference contributions post at year-end for both strategies.
 - PMI is charged monthly only while the balance exceeds 80% of the modeled current home value. A refinance can reset the rate on the remaining original mortgage term.
-- Home capital-gains tax, when entered, reduces sale-ready equity on modeled gains above the entered exclusion.
+- The tax break on mortgage interest and property tax ends when the loan is paid off, because without interest the standard deduction is usually larger.
+- Rent from roommates lowers the owner's cost and grows with rent. Enter it after tax and empty months.
+- Home capital-gains tax, when entered, reduces sale-ready equity on modeled gains above the entered exclusion. Selling costs, renovation and improvements reduce the gain first.
 - Investment taxes are represented as a simplified annual drag on positive portfolio returns.
 - The model is deterministic. The volatility inputs are kept in saved scenarios but have no effect, so the page doesn't show them. The entered refinance year and rate are supported; refinance fees are not included.
 

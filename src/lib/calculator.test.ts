@@ -287,12 +287,73 @@ describe("accounting invariants", () => {
     const year = result.years[1];
 
     expect(year.homeValue).toBe(200_000);
-    expect(year.homeCapitalGainsTax).toBe(15_000);
-    expect(year.sellingCosts).toBe(25_000);
-    expect(year.realizableHomeEquity).toBe(175_000);
+    expect(year.homeCapitalGainsTax).toBe(13_000);
+    expect(year.sellingCosts).toBe(23_000);
+    expect(year.realizableHomeEquity).toBe(177_000);
     expect(year.cumulativeOwnerUnrecoverableCost).toBeCloseTo(
-      year.cumulativeOwnerUnrecoverableCostBeforeSale + 25_000,
+      year.cumulativeOwnerUnrecoverableCostBeforeSale + 23_000,
       8,
+    );
+  });
+
+  it("takes improvements off the taxable home gain", () => {
+    const inputs = {
+      horizonYears: 2,
+      homePrice: 100_000,
+      downPayment: 100_000,
+      homeAppreciationRate: 1,
+      homeCapitalGainsTaxRate: 0.2,
+      capitalGainsExclusion: 0,
+    };
+    const taxIn = (extra: Partial<CalculatorInputs>) =>
+      calculateBuyVsRent(simpleInputs({ ...inputs, ...extra })).years[2]
+        .homeCapitalGainsTax;
+
+    expect(taxIn({})).toBe(60_000);
+    expect(
+      taxIn({ renovationCosts: 10_000, annualCapitalImprovements: 5_000 }),
+    ).toBe(56_000);
+  });
+
+  it("ends the property tax break when the loan is paid off", () => {
+    const inputs = simpleInputs({
+      horizonYears: 4,
+      homePrice: 100_000,
+      downPayment: 20_000,
+      mortgageInterestRate: 0.06,
+      mortgageTermYears: 2,
+      propertyTaxRate: 0.01,
+      propertyTaxBenefitRate: 0.2,
+    });
+    const benefits = (extra = {}) =>
+      calculateBuyVsRent({ ...inputs, ...extra })
+        .years.slice(1)
+        .map((year) => year.ownerTaxBenefits);
+
+    expect(benefits()).toEqual([200, 200, 0, 0]);
+    expect(benefits({ downPayment: 100_000 })).toEqual([0, 0, 0, 0]);
+  });
+
+  it("takes roommate rent off the owner's cost and grows it with rent", () => {
+    const inputs = simpleInputs({
+      horizonYears: 2,
+      initialMonthlyRent: 1_000,
+      rentInflationRate: 0.1,
+    });
+    const alone = calculateBuyVsRent(inputs).years;
+    const shared = calculateBuyVsRent({ ...inputs, roomRentMonthly: 500 }).years;
+
+    expect(shared[1].roomRent).toBeCloseTo(6_000, 8);
+    expect(shared[2].roomRent).toBeCloseTo(6_600, 8);
+    for (const year of [1, 2]) {
+      expect(shared[year].ownerHousingCost).toBeCloseTo(
+        alone[year].ownerHousingCost - shared[year].roomRent,
+        8,
+      );
+      expect(shared[year].renterHousingCost).toBe(alone[year].renterHousingCost);
+    }
+    expect(shared[2].netWorthDifference).toBeGreaterThan(
+      alone[2].netWorthDifference,
     );
   });
 

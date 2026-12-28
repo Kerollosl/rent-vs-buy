@@ -37,6 +37,8 @@ export interface CalculatorInputs {
   /** One-time year-one cash expense. It does not automatically increase value. */
   renovationCosts?: number;
   annualCapitalImprovements?: number;
+  /** Rent the owner collects from roommates in month one. Grows with rentInflationRate. */
+  roomRentMonthly?: number;
 
   initialMonthlyRent: number;
   rentInflationRate: number;
@@ -70,7 +72,7 @@ export interface CalculatorInputs {
   rentersInsuranceInflationRate?: number;
   /** Fraction of mortgage interest returned as a tax benefit. */
   mortgageInterestTaxBenefitRate?: number;
-  /** Fraction of property tax returned as a tax benefit. */
+  /** Fraction of property tax returned as a tax benefit, in years with mortgage interest. */
   propertyTaxBenefitRate?: number;
   homeCapitalGainsTaxRate?: number;
   capitalGainsExclusion?: number;
@@ -100,6 +102,8 @@ export interface YearResult {
   pmi: number;
   renovationCosts: number;
   ownerTaxBenefits: number;
+  /** Rent collected from roommates, already taken off the owner costs below. */
+  roomRent: number;
   /** Full owner cash outflow used for annual cash-flow symmetry. */
   ownerHousingCost: number;
   /** Owner cost excluding principal, before hypothetical selling costs. */
@@ -197,6 +201,7 @@ export const BASELINE_INPUTS: CalculatorInputs = {
   sellingCostRate: 0.06,
   renovationCosts: 0,
   annualCapitalImprovements: 0,
+  roomRentMonthly: 0,
   initialMonthlyRent: 3_000,
   rentInflationRate: 0.03,
   rentersInsuranceAnnual: 240,
@@ -254,6 +259,7 @@ function resolveInputs(input: CalculatorInputs): NormalizedCalculatorInputs {
     maintenanceAnnual: input.maintenanceAnnual,
     renovationCosts: input.renovationCosts ?? 0,
     annualCapitalImprovements: input.annualCapitalImprovements ?? 0,
+    roomRentMonthly: input.roomRentMonthly ?? 0,
     renterInitialInvestment:
       input.renterInitialInvestment ?? downPayment + input.buyerClosingCosts,
     ownerInitialInvestment: input.ownerInitialInvestment ?? 0,
@@ -303,6 +309,7 @@ function resolveInputs(input: CalculatorInputs): NormalizedCalculatorInputs {
     ["buyerClosingCosts", normalized.buyerClosingCosts],
     ["renovationCosts", normalized.renovationCosts],
     ["annualCapitalImprovements", normalized.annualCapitalImprovements],
+    ["roomRentMonthly", normalized.roomRentMonthly],
     ["initialMonthlyRent", normalized.initialMonthlyRent],
     ["rentersInsuranceAnnual", normalized.rentersInsuranceAnnual],
     ["renterInitialInvestment", normalized.renterInitialInvestment],
@@ -377,11 +384,17 @@ function resolveInputs(input: CalculatorInputs): NormalizedCalculatorInputs {
 function saleCostsAtValue(
   homeValue: number,
   inputs: NormalizedCalculatorInputs,
+  improvements: number,
 ): { transactionCosts: number; homeCapitalGainsTax: number; total: number } {
   const transactionCosts = homeValue * inputs.sellingCostRate;
+  // Selling costs and money put into the home both reduce the taxable gain.
   const taxableGain = Math.max(
     0,
-    homeValue - inputs.homePrice - inputs.capitalGainsExclusion,
+    homeValue -
+      transactionCosts -
+      inputs.homePrice -
+      improvements -
+      inputs.capitalGainsExclusion,
   );
   const homeCapitalGainsTax = taxableGain * inputs.homeCapitalGainsTaxRate;
   return {
@@ -472,7 +485,7 @@ export function calculateBuyVsRent(input: CalculatorInputs): CalculationResult {
   let cumulativeOwnerInvestmentContributions = 0;
   let cumulativeRenterInvestmentContributions = 0;
 
-  const initialSaleCosts = saleCostsAtValue(homeValue, inputs);
+  const initialSaleCosts = saleCostsAtValue(homeValue, inputs, 0);
   const initialSellingCosts = initialSaleCosts.total;
   const initialRealizableEquity =
     homeValue - initialSellingCosts - mortgageBalance;
@@ -494,6 +507,7 @@ export function calculateBuyVsRent(input: CalculatorInputs): CalculationResult {
       pmi: 0,
       renovationCosts: 0,
       ownerTaxBenefits: 0,
+      roomRent: 0,
       ownerHousingCost: 0,
       ownerUnrecoverableCost: 0,
       grossHomeEquity: homeValue - mortgageBalance,
@@ -600,9 +614,17 @@ export function calculateBuyVsRent(input: CalculatorInputs): CalculationResult {
     const renovationCosts =
       (year === 1 ? inputs.renovationCosts : 0) +
       inputs.annualCapitalImprovements;
+    // Without mortgage interest the standard deduction beats itemizing, so the
+    // property tax break ends together with the loan.
     const ownerTaxBenefits =
-      interestPaid * inputs.mortgageInterestTaxBenefitRate +
-      propertyTaxes * inputs.propertyTaxBenefitRate;
+      interestPaid > 0
+        ? interestPaid * inputs.mortgageInterestTaxBenefitRate +
+          propertyTaxes * inputs.propertyTaxBenefitRate
+        : 0;
+    const roomRent =
+      inputs.roomRentMonthly *
+      12 *
+      Math.pow(1 + inputs.rentInflationRate, inflationIndex);
     const ownerHousingCost =
       mortgagePayments +
       propertyTaxes +
@@ -611,7 +633,8 @@ export function calculateBuyVsRent(input: CalculatorInputs): CalculationResult {
       hoa +
       pmi +
       renovationCosts -
-      ownerTaxBenefits;
+      ownerTaxBenefits -
+      roomRent;
     const ownerUnrecoverableCost =
       interestPaid +
       propertyTaxes +
@@ -620,7 +643,8 @@ export function calculateBuyVsRent(input: CalculatorInputs): CalculationResult {
       hoa +
       pmi +
       renovationCosts -
-      ownerTaxBenefits;
+      ownerTaxBenefits -
+      roomRent;
 
     const rent =
       inputs.initialMonthlyRent *
@@ -669,7 +693,11 @@ export function calculateBuyVsRent(input: CalculatorInputs): CalculationResult {
 
     homeValue *= 1 + inputs.homeAppreciationRate;
     const grossHomeEquity = homeValue - mortgageBalance;
-    const saleCosts = saleCostsAtValue(homeValue, inputs);
+    const saleCosts = saleCostsAtValue(
+      homeValue,
+      inputs,
+      inputs.renovationCosts + inputs.annualCapitalImprovements * year,
+    );
     const sellingCosts = saleCosts.total;
     const realizableHomeEquity = grossHomeEquity - sellingCosts;
     const ownerNetWorth = realizableHomeEquity + ownerPortfolio;
@@ -701,6 +729,7 @@ export function calculateBuyVsRent(input: CalculatorInputs): CalculationResult {
       pmi,
       renovationCosts,
       ownerTaxBenefits,
+      roomRent,
       ownerHousingCost,
       ownerUnrecoverableCost,
       grossHomeEquity,
