@@ -6,7 +6,7 @@ const TESTED = [
   { key: 'homePrice', label: 'Home price', unit: 'money', reach: 0.3 },
   { key: 'initialMonthlyRent', label: 'Monthly rent', unit: 'money', reach: 0.3 },
   { key: 'mortgageInterestRate', label: 'Mortgage rate', unit: 'percent', reach: 0.03 },
-  { key: 'homeAppreciationRate', label: 'Home growth', unit: 'percent', reach: 0.03 },
+  { key: 'homeAppreciationRate', label: 'Home price growth', unit: 'percent', reach: 0.03 },
   { key: 'rentInflationRate', label: 'Rent growth', unit: 'percent', reach: 0.03 },
   { key: 'stockReturnRate', label: 'Stock return', unit: 'percent', reach: 0.04 },
 ] as const

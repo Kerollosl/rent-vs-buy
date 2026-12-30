@@ -173,7 +173,7 @@ export default function App({ initialBudget = EMPTY_BUDGET }: { initialBudget?: 
           <p className="gap">
             {winner === 'tie'
               ? <>Both leave you with the same amount after {stay} {stay === 1 ? 'year' : 'years'}.</>
-              : <><b>{money.format(gap)}{percent && ` (${percent})`}</b> more after {stay} {stay === 1 ? 'year' : 'years'}<span className="today">, or about {compactMoney.format(presentValue(insight.gap, stay, inputs.inflationRate ?? 0))} in today’s money</span>.</>}
+              : <>You’d have <b>{money.format(gap)}{percent && ` (${percent})`}</b> more after {stay} {stay === 1 ? 'year' : 'years'}<span className="today">, or about {compactMoney.format(presentValue(insight.gap, stay, inputs.inflationRate ?? 0))} in today’s money</span>.</>}
           </p>
           <p className="flip">{staySentence(winner, outlook, MAX_STAY)}</p>
         </MoneyStage>
