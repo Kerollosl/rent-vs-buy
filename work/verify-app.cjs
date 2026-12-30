@@ -46,7 +46,7 @@ async function main() {
   // Editing changes the answer, and the page remembers it.
   const page = await open({ viewport: { width: 1280, height: 800 } })
   assert.match(await page.locator('h1').innerText(), /^Buying wins/)
-  assert.match(await page.locator('.gap').innerText(), /^\$71,498 \(4\.8%\) more/)
+  assert.match(await page.locator('.gap').innerText(), /^You’d have \$71,498 \(4\.8%\) more/)
   await page.locator('#stay').fill('10')
   assert.match(await page.locator('h1').innerText(), /^Renting wins/)
   assert.match(await page.locator('.flip').innerText(), /Buying wins if you stay \d+ years or more/)
@@ -71,7 +71,7 @@ async function main() {
 
   await page.waitForTimeout(1500)
   const tops = await page.locator('.tag').evaluateAll((tags) => tags.map((tag) => tag.getBoundingClientRect().bottom))
-  const winner = await page.locator('.tag.ahead dt').innerText()
+  const winner = { 'If you buy': 'Buy', 'If you rent': 'Rent' }[await page.locator('.tag.ahead dt').innerText()]
   assert.equal(tops[0] < tops[1] ? 'Buy' : 'Rent', winner)
   assert.match(await page.locator('h1').innerText(), new RegExp(`^${winner}ing wins`))
 

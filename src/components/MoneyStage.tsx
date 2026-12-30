@@ -83,7 +83,7 @@ export default function MoneyStage({ years, stay, winner, onStay, children, side
         <canvas ref={canvas} aria-hidden="true" />
         <div className="words" ref={words}>{children}</div>
         <dl className="tags">
-          {([['buy', 'Buy', buy, buyLabel], ['rent', 'Rent', rent, rentLabel]] as const).map(([key, name, value, ref]) => (
+          {([['buy', 'If you buy', buy, buyLabel], ['rent', 'If you rent', rent, rentLabel]] as const).map(([key, name, value, ref]) => (
             <div key={key} ref={ref} className={`tag ${key} ${winner === key ? 'ahead' : ''}`} style={state === 'flat' ? { height: `${20 + 80 * Math.max(0, value) / largest}%` } : undefined}>
               <dt>{name}</dt>
               <dd>{labelMoney.format(value)}</dd>

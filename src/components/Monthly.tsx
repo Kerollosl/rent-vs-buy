@@ -48,7 +48,7 @@ export default function Monthly({ years, stay, takeHome, upfront }: {
               {investor === side && <em style={{ width: `${(invested / most) * 100}%` }} />}
             </div>
             <dl className="ledger">
-              {bills.map(([label, amount]) => <div key={label}><dt>{label}</dt><dd>{money.format(amount)}</dd></div>)}
+              {bills.map(([label, amount]) => <div key={label}><dt>{label}{label === 'Mortgage payment' && costs.principal >= 0.5 && <small>{money.format(costs.principal)} of it pays off the loan, so you keep it</small>}</dt><dd>{money.format(amount)}</dd></div>)}
               {investor === side && <div className="invested"><dt>Goes into stocks</dt><dd>{money.format(invested)}</dd></div>}
             </dl>
           </div>

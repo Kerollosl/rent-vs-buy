@@ -51,6 +51,7 @@ export default function StaySlider({ years, stay, onStay }: {
         />
       </div>
       <div className="stay-ticks" aria-hidden="true">{TICKS.map((year) => <span key={year} style={{ '--at': share(year) } as CSSProperties}>{year}</span>)}</div>
+      <p className="stacks">Each stack is what you’d have by then: investments, plus the home if you sold it.</p>
     </div>
   )
 }

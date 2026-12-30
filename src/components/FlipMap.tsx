@@ -21,7 +21,7 @@ export default function FlipMap({ inputs }: { inputs: CalculatorInputs }) {
     <div className="heat" role="group" aria-label="Winner by stock return and home price growth">
       <p className="heat-top">Stock return each year</p>
       <div className="heat-grid">
-        <span className="heat-corner">Home growth</span>
+        <span className="heat-corner">Home price growth</span>
         {stockRates.map((rate, index) => <span key={rate} className={index === 2 ? 'now' : ''}>{formatPercent(rate)}</span>)}
         {grid.cells.map((row, r) => [
           <span key={`row-${r}`} className={r === 2 ? 'now' : ''}>{formatPercent(homeRates[r])}</span>,
@@ -29,7 +29,7 @@ export default function FlipMap({ inputs }: { inputs: CalculatorInputs }) {
             <button
               type="button" key={`${r}-${c}`} className={`${cell.winner} ${r === 2 && c === 2 ? 'you' : ''}`}
               aria-pressed={picked.row === r && picked.column === c}
-              aria-label={`Home growth ${formatPercent(cell.homeAppreciationRate)}, stock return ${formatPercent(cell.stockReturnRate)}. ${describe(cell)}.`}
+              aria-label={`Home price growth ${formatPercent(cell.homeAppreciationRate)}, stock return ${formatPercent(cell.stockReturnRate)}. ${describe(cell)}.`}
               onClick={() => setPicked({ row: r, column: c })}
             >
               <b>{cell.winner === 'buy' ? 'Buy' : cell.winner === 'rent' ? 'Rent' : 'Even'}</b>
@@ -38,7 +38,7 @@ export default function FlipMap({ inputs }: { inputs: CalculatorInputs }) {
           )),
         ])}
       </div>
-      <p aria-live="polite"><b>Home growth {formatPercent(active.homeAppreciationRate)}, stocks {formatPercent(active.stockReturnRate)}:</b> {describe(active)}. The outlined square is your plan.</p>
+      <p aria-live="polite"><b>Home price growth {formatPercent(active.homeAppreciationRate)}, stocks {formatPercent(active.stockReturnRate)}:</b> {describe(active)}. The outlined square is your plan.</p>
     </div>
   )
 }

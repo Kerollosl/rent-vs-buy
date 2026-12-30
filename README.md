@@ -55,7 +55,7 @@ flowchart LR
 
 **Growth and timing**
 - Home value, rent and investments grow at steady rates. There are no market swings.
-- Home growth and the invested difference are added at year end. Investments compound monthly.
+- Home price growth and the invested difference are added at year end. Investments compound monthly.
 - Rent from roommates lowers the buyer's cost and grows with rent. Enter it after tax and empty months.
 - Today's money divides the lead by `(1 + inflation) ^ years`.
 

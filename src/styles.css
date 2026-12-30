@@ -109,6 +109,7 @@ textarea.input { height: auto; }
 .stage.flat .tags { position: absolute; inset: 190px var(--panel) 176px 0; display: flex; align-items: flex-end; justify-content: center; gap: 24px; }
 .stage.flat .tag { position: static; width: 34%; min-height: 78px; align-content: start; }
 
+.stacks { margin: 2px 0 6px; font-size: 14px; line-height: 1.35; opacity: .85; text-wrap: pretty; }
 .controls { position: absolute; inset: auto var(--panel) 0 0; padding: 0 clamp(16px, 3vw, 40px) max(14px, env(safe-area-inset-bottom, 0px)); }
 .stay { max-width: 860px; margin-inline: auto; padding: 6px 16px 8px; border-radius: 14px; background: rgb(22 34 38 / 0.88); }
 .stay-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -256,6 +257,7 @@ details[open] > summary svg { transform: rotate(180deg); }
 .heat-grid button[aria-pressed="true"]:not(.you) { box-shadow: inset 0 0 0 3px currentColor; }
 
 .ledger > div { display: flex; justify-content: space-between; gap: 16px; padding-block: 8px; border-bottom: 1px solid var(--line); }
+.ledger dt small { display: block; color: var(--soft); font-size: 14px; }
 .ledger dd { font-weight: 600; text-align: right; }
 .ledger .sum { border-bottom: 0; border-top: 2px solid var(--ink); margin-top: -1px; font-weight: 750; }
 .ledger .sum dd { font-weight: 750; }

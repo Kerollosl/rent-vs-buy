@@ -42,6 +42,8 @@ export interface MonthlyCosts {
   buy: [label: string, amount: number][]
   rent: [label: string, amount: number][]
   buyTotal: number
+  /** The part of the mortgage payment that pays down the loan, so the buyer keeps it as equity. */
+  principal: number
   rentTotal: number
   /** Who pays less that year, and so invests the difference. */
   investor: 'buy' | 'rent' | null
@@ -62,6 +64,7 @@ export function monthlyCosts(year: YearResult): MonthlyCosts {
     ]),
     rent: bills([['Rent', month(year.rent)], ['Renters insurance', rentTotal - month(year.rent)]]),
     buyTotal,
+    principal: month(year.principalPaid),
     rentTotal,
     investor: Math.abs(gap) < 0.5 ? null : gap > 0 ? 'rent' : 'buy',
     invested: Math.abs(gap),
